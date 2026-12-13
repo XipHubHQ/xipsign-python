@@ -1,0 +1,183 @@
+from __future__ import annotations
+
+import datetime
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
+
+from attrs import define as _attrs_define
+
+from ..models.envelope_routing import EnvelopeRouting
+from ..models.envelope_status import EnvelopeStatus
+
+if TYPE_CHECKING:
+    from ..models.envelope_documents_item import EnvelopeDocumentsItem
+    from ..models.envelope_recipients_item import EnvelopeRecipientsItem
+    from ..models.envelope_seal_failure_type_0 import EnvelopeSealFailureType0
+    from ..models.envelope_sealed_copy_type_0 import EnvelopeSealedCopyType0
+
+
+T = TypeVar("T", bound="Envelope")
+
+
+@_attrs_define
+class Envelope:
+    """
+    Attributes:
+        id (str):
+        title (str):
+        status (EnvelopeStatus):
+        seal_failure (EnvelopeSealFailureType0 | None):
+        sealed_copy (EnvelopeSealedCopyType0 | None):
+        routing (EnvelopeRouting):
+        created_at (datetime.datetime):
+        expires_at (datetime.datetime):
+        documents (list[EnvelopeDocumentsItem]):
+        recipients (list[EnvelopeRecipientsItem]):
+    """
+
+    id: str
+    title: str
+    status: EnvelopeStatus
+    seal_failure: EnvelopeSealFailureType0 | None
+    sealed_copy: EnvelopeSealedCopyType0 | None
+    routing: EnvelopeRouting
+    created_at: datetime.datetime
+    expires_at: datetime.datetime
+    documents: list[EnvelopeDocumentsItem]
+    recipients: list[EnvelopeRecipientsItem]
+
+    def to_dict(self) -> dict[str, Any]:
+        from ..models.envelope_seal_failure_type_0 import EnvelopeSealFailureType0
+        from ..models.envelope_sealed_copy_type_0 import EnvelopeSealedCopyType0
+
+        id = self.id
+
+        title = self.title
+
+        status = self.status.value
+
+        seal_failure: dict[str, Any] | None
+        if isinstance(self.seal_failure, EnvelopeSealFailureType0):
+            seal_failure = self.seal_failure.to_dict()
+        else:
+            seal_failure = self.seal_failure
+
+        sealed_copy: dict[str, Any] | None
+        if isinstance(self.sealed_copy, EnvelopeSealedCopyType0):
+            sealed_copy = self.sealed_copy.to_dict()
+        else:
+            sealed_copy = self.sealed_copy
+
+        routing = self.routing.value
+
+        created_at = self.created_at.isoformat()
+
+        expires_at = self.expires_at.isoformat()
+
+        documents = []
+        for documents_item_data in self.documents:
+            documents_item = documents_item_data.to_dict()
+            documents.append(documents_item)
+
+        recipients = []
+        for recipients_item_data in self.recipients:
+            recipients_item = recipients_item_data.to_dict()
+            recipients.append(recipients_item)
+
+        field_dict: dict[str, Any] = {}
+
+        field_dict.update(
+            {
+                "id": id,
+                "title": title,
+                "status": status,
+                "seal_failure": seal_failure,
+                "sealed_copy": sealed_copy,
+                "routing": routing,
+                "created_at": created_at,
+                "expires_at": expires_at,
+                "documents": documents,
+                "recipients": recipients,
+            }
+        )
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.envelope_documents_item import EnvelopeDocumentsItem
+        from ..models.envelope_recipients_item import EnvelopeRecipientsItem
+        from ..models.envelope_seal_failure_type_0 import EnvelopeSealFailureType0
+        from ..models.envelope_sealed_copy_type_0 import EnvelopeSealedCopyType0
+
+        d = dict(src_dict)
+        id = d.pop("id")
+
+        title = d.pop("title")
+
+        status = EnvelopeStatus(d.pop("status"))
+
+        def _parse_seal_failure(data: object) -> EnvelopeSealFailureType0 | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                seal_failure_type_0 = EnvelopeSealFailureType0.from_dict(data)
+
+                return seal_failure_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(EnvelopeSealFailureType0 | None, data)
+
+        seal_failure = _parse_seal_failure(d.pop("seal_failure"))
+
+        def _parse_sealed_copy(data: object) -> EnvelopeSealedCopyType0 | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                sealed_copy_type_0 = EnvelopeSealedCopyType0.from_dict(data)
+
+                return sealed_copy_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(EnvelopeSealedCopyType0 | None, data)
+
+        sealed_copy = _parse_sealed_copy(d.pop("sealed_copy"))
+
+        routing = EnvelopeRouting(d.pop("routing"))
+
+        created_at = datetime.datetime.fromisoformat(d.pop("created_at"))
+
+        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
+
+        documents = []
+        _documents = d.pop("documents")
+        for documents_item_data in _documents:
+            documents_item = EnvelopeDocumentsItem.from_dict(documents_item_data)
+
+            documents.append(documents_item)
+
+        recipients = []
+        _recipients = d.pop("recipients")
+        for recipients_item_data in _recipients:
+            recipients_item = EnvelopeRecipientsItem.from_dict(recipients_item_data)
+
+            recipients.append(recipients_item)
+
+        envelope = cls(
+            id=id,
+            title=title,
+            status=status,
+            seal_failure=seal_failure,
+            sealed_copy=sealed_copy,
+            routing=routing,
+            created_at=created_at,
+            expires_at=expires_at,
+            documents=documents,
+            recipients=recipients,
+        )
+
+        return envelope
