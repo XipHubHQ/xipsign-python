@@ -14,9 +14,6 @@ authors = [{ name = "XipSign" }]
 keywords = ["xipsign", "e-signature", "api", "sdk"]
 classifiers = [
   "Intended Audience :: Developers",
-  # PyPI refuses any upload whose classifiers hold a Private one, so the package stays unpublished until
-  # a change of its own drops this line.
-  "Private :: Do Not Upload",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
