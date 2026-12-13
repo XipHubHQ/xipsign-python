@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import (
+    Any,
+    Literal,
+    Self,
+    TypeVar,
+    cast,
+)
+
+from attrs import define as _attrs_define
+
+T = TypeVar("T", bound="ConvertedDocument")
+
+
+@_attrs_define
+class ConvertedDocument:
+    """
+    Attributes:
+        name (str):
+        content_type (Literal['application/pdf']):
+        content_base64 (str):
+    """
+
+    name: str
+    content_type: Literal["application/pdf"]
+    content_base64: str
+
+    def to_dict(self) -> dict[str, Any]:
+        name = self.name
+
+        content_type = self.content_type
+
+        content_base64 = self.content_base64
+
+        field_dict: dict[str, Any] = {}
+
+        field_dict.update(
+            {
+                "name": name,
+                "content_type": content_type,
+                "content_base64": content_base64,
+            }
+        )
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        d = dict(src_dict)
+        name = d.pop("name")
+
+        content_type = cast(Literal["application/pdf"], d.pop("content_type"))
+        if content_type != "application/pdf":
+            raise ValueError(
+                f"content_type must match const 'application/pdf', got '{content_type}'"
+            )
+
+        content_base64 = d.pop("content_base64")
+
+        converted_document = cls(
+            name=name,
+            content_type=content_type,
+            content_base64=content_base64,
+        )
+
+        return converted_document

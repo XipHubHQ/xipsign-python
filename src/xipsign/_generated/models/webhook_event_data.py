@@ -1,0 +1,207 @@
+from __future__ import annotations
+
+import datetime
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
+
+from attrs import define as _attrs_define
+
+from ..models.webhook_event_data_routing import WebhookEventDataRouting
+from ..models.webhook_event_data_status import WebhookEventDataStatus
+
+if TYPE_CHECKING:
+    from ..models.webhook_event_data_documents_item import WebhookEventDataDocumentsItem
+    from ..models.webhook_event_data_recipients_item import (
+        WebhookEventDataRecipientsItem,
+    )
+    from ..models.webhook_event_data_seal_failure_type_0 import (
+        WebhookEventDataSealFailureType0,
+    )
+    from ..models.webhook_event_data_sealed_copy_type_0 import (
+        WebhookEventDataSealedCopyType0,
+    )
+
+
+T = TypeVar("T", bound="WebhookEventData")
+
+
+@_attrs_define
+class WebhookEventData:
+    """
+    Attributes:
+        id (str):
+        title (str):
+        status (WebhookEventDataStatus):
+        seal_failure (None | WebhookEventDataSealFailureType0):
+        sealed_copy (None | WebhookEventDataSealedCopyType0):
+        routing (WebhookEventDataRouting):
+        created_at (datetime.datetime):
+        expires_at (datetime.datetime):
+        documents (list[WebhookEventDataDocumentsItem]):
+        recipients (list[WebhookEventDataRecipientsItem]):
+    """
+
+    id: str
+    title: str
+    status: WebhookEventDataStatus
+    seal_failure: None | WebhookEventDataSealFailureType0
+    sealed_copy: None | WebhookEventDataSealedCopyType0
+    routing: WebhookEventDataRouting
+    created_at: datetime.datetime
+    expires_at: datetime.datetime
+    documents: list[WebhookEventDataDocumentsItem]
+    recipients: list[WebhookEventDataRecipientsItem]
+
+    def to_dict(self) -> dict[str, Any]:
+        from ..models.webhook_event_data_seal_failure_type_0 import (
+            WebhookEventDataSealFailureType0,
+        )
+        from ..models.webhook_event_data_sealed_copy_type_0 import (
+            WebhookEventDataSealedCopyType0,
+        )
+
+        id = self.id
+
+        title = self.title
+
+        status = self.status.value
+
+        seal_failure: dict[str, Any] | None
+        if isinstance(self.seal_failure, WebhookEventDataSealFailureType0):
+            seal_failure = self.seal_failure.to_dict()
+        else:
+            seal_failure = self.seal_failure
+
+        sealed_copy: dict[str, Any] | None
+        if isinstance(self.sealed_copy, WebhookEventDataSealedCopyType0):
+            sealed_copy = self.sealed_copy.to_dict()
+        else:
+            sealed_copy = self.sealed_copy
+
+        routing = self.routing.value
+
+        created_at = self.created_at.isoformat()
+
+        expires_at = self.expires_at.isoformat()
+
+        documents = []
+        for documents_item_data in self.documents:
+            documents_item = documents_item_data.to_dict()
+            documents.append(documents_item)
+
+        recipients = []
+        for recipients_item_data in self.recipients:
+            recipients_item = recipients_item_data.to_dict()
+            recipients.append(recipients_item)
+
+        field_dict: dict[str, Any] = {}
+
+        field_dict.update(
+            {
+                "id": id,
+                "title": title,
+                "status": status,
+                "seal_failure": seal_failure,
+                "sealed_copy": sealed_copy,
+                "routing": routing,
+                "created_at": created_at,
+                "expires_at": expires_at,
+                "documents": documents,
+                "recipients": recipients,
+            }
+        )
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.webhook_event_data_documents_item import (
+            WebhookEventDataDocumentsItem,
+        )
+        from ..models.webhook_event_data_recipients_item import (
+            WebhookEventDataRecipientsItem,
+        )
+        from ..models.webhook_event_data_seal_failure_type_0 import (
+            WebhookEventDataSealFailureType0,
+        )
+        from ..models.webhook_event_data_sealed_copy_type_0 import (
+            WebhookEventDataSealedCopyType0,
+        )
+
+        d = dict(src_dict)
+        id = d.pop("id")
+
+        title = d.pop("title")
+
+        status = WebhookEventDataStatus(d.pop("status"))
+
+        def _parse_seal_failure(
+            data: object,
+        ) -> None | WebhookEventDataSealFailureType0:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                seal_failure_type_0 = WebhookEventDataSealFailureType0.from_dict(data)
+
+                return seal_failure_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | WebhookEventDataSealFailureType0, data)
+
+        seal_failure = _parse_seal_failure(d.pop("seal_failure"))
+
+        def _parse_sealed_copy(data: object) -> None | WebhookEventDataSealedCopyType0:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                sealed_copy_type_0 = WebhookEventDataSealedCopyType0.from_dict(data)
+
+                return sealed_copy_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | WebhookEventDataSealedCopyType0, data)
+
+        sealed_copy = _parse_sealed_copy(d.pop("sealed_copy"))
+
+        routing = WebhookEventDataRouting(d.pop("routing"))
+
+        created_at = datetime.datetime.fromisoformat(d.pop("created_at"))
+
+        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
+
+        documents = []
+        _documents = d.pop("documents")
+        for documents_item_data in _documents:
+            documents_item = WebhookEventDataDocumentsItem.from_dict(
+                documents_item_data
+            )
+
+            documents.append(documents_item)
+
+        recipients = []
+        _recipients = d.pop("recipients")
+        for recipients_item_data in _recipients:
+            recipients_item = WebhookEventDataRecipientsItem.from_dict(
+                recipients_item_data
+            )
+
+            recipients.append(recipients_item)
+
+        webhook_event_data = cls(
+            id=id,
+            title=title,
+            status=status,
+            seal_failure=seal_failure,
+            sealed_copy=sealed_copy,
+            routing=routing,
+            created_at=created_at,
+            expires_at=expires_at,
+            documents=documents,
+            recipients=recipients,
+        )
+
+        return webhook_event_data

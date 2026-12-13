@@ -1,0 +1,9 @@
+# openapi-python-client's settings for the SDK: scripts/generate.sh runs it on openapi.json.
+# The generated package is src/xipsign/_generated; nothing in it is edited by hand.
+project_name_override: xipsign-sdk
+package_name_override: _generated
+# Formats and sorts the generated code by ruff's own defaults, never by this repository's settings,
+# so the code is the same wherever it is generated.
+post_hooks:
+  - "ruff check . --fix-only --extend-select=I --isolated --no-cache"
+  - "ruff format . --isolated --no-cache"
