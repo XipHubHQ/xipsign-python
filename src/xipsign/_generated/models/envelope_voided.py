@@ -12,6 +12,8 @@ from typing import (
 
 from attrs import define as _attrs_define
 
+from ... import _checks
+
 T = TypeVar("T", bound="EnvelopeVoided")
 
 
@@ -49,14 +51,14 @@ class EnvelopeVoided:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        id = d.pop("id")
+        d = dict(_checks.mapping(src_dict))
+        id = _checks.string(d.pop("id"))
 
         status = cast(Literal["voided"], d.pop("status"))
         if status != "voided":
             raise ValueError(f"status must match const 'voided', got '{status}'")
 
-        voided_at = datetime.datetime.fromisoformat(d.pop("voided_at"))
+        voided_at = _checks.date_time(d.pop("voided_at"))
 
         envelope_voided = cls(
             id=id,

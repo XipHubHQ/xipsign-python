@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
 from ..models.envelope_created_routing import EnvelopeCreatedRouting
 from ..models.envelope_created_status import EnvelopeCreatedStatus
 
@@ -79,24 +80,24 @@ class EnvelopeCreated:
             EnvelopeCreatedRecipientsItem,
         )
 
-        d = dict(src_dict)
-        id = d.pop("id")
+        d = dict(_checks.mapping(src_dict))
+        id = _checks.string(d.pop("id"))
 
         status = EnvelopeCreatedStatus(d.pop("status"))
 
         routing = EnvelopeCreatedRouting(d.pop("routing"))
 
-        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
+        expires_at = _checks.date_time(d.pop("expires_at"))
 
         documents = []
-        _documents = d.pop("documents")
+        _documents = _checks.array(d.pop("documents"))
         for documents_item_data in _documents:
             documents_item = EnvelopeCreatedDocumentsItem.from_dict(documents_item_data)
 
             documents.append(documents_item)
 
         recipients = []
-        _recipients = d.pop("recipients")
+        _recipients = _checks.array(d.pop("recipients"))
         for recipients_item_data in _recipients:
             recipients_item = EnvelopeCreatedRecipientsItem.from_dict(
                 recipients_item_data

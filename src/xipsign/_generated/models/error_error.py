@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Self, TypeVar, cast
+from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
 from ..models.error_error_code import ErrorErrorCode
 from ..types import UNSET, Unset
 
@@ -59,16 +60,28 @@ class ErrorError:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
+        d = dict(_checks.mapping(src_dict))
         code = ErrorErrorCode(d.pop("code"))
 
-        message = d.pop("message")
+        message = _checks.string(d.pop("message"))
 
-        request_id = d.pop("request_id")
+        request_id = _checks.string(d.pop("request_id"))
 
-        details = d.pop("details", UNSET)
+        _details = d.pop("details", UNSET)
+        details: Any | Unset
+        if isinstance(_details, Unset):
+            details = UNSET
+        else:
+            details = _details
 
-        valid_versions = cast(list[str], d.pop("valid_versions", UNSET))
+        _valid_versions = d.pop("valid_versions", UNSET)
+        valid_versions: list[str] | Unset = UNSET
+        if _valid_versions is not UNSET:
+            valid_versions = []
+            for valid_versions_item_data in _checks.array(_valid_versions):
+                valid_versions_item = _checks.string(valid_versions_item_data)
+
+                valid_versions.append(valid_versions_item)
 
         error_error = cls(
             code=code,

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
 from ..models.webhook_event_api_version import WebhookEventApiVersion
 from ..models.webhook_event_type import WebhookEventType
 
@@ -62,14 +63,14 @@ class WebhookEvent:
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.webhook_event_data import WebhookEventData
 
-        d = dict(src_dict)
-        id = d.pop("id")
+        d = dict(_checks.mapping(src_dict))
+        id = _checks.string(d.pop("id"))
 
         type_ = WebhookEventType(d.pop("type"))
 
         api_version = WebhookEventApiVersion(d.pop("api_version"))
 
-        created_at = datetime.datetime.fromisoformat(d.pop("created_at"))
+        created_at = _checks.date_time(d.pop("created_at"))
 
         data = WebhookEventData.from_dict(d.pop("data"))
 

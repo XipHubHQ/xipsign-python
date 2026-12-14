@@ -36,7 +36,7 @@ NOW = int(datetime(2026, 12, 11, 23, 30, tzinfo=UTC).timestamp())
 EVENT_ID = "01KC4V8N2Q6R9T3W5X7Y0Z1A2B"
 ENVELOPE_ID = "01KC4V8N2Q6R9T3W5X7Y0Z1A2C"
 
-EVENT = {
+EVENT: dict[str, Any] = {
     "id": EVENT_ID,
     "type": "envelope.completed",
     "api_version": API_VERSION,
@@ -201,7 +201,17 @@ def test_refuses_a_delivery_it_cannot_verify_saying_why_in_its_one_message() -> 
         assert str(refusal) == WEBHOOK_UNVERIFIED
 
 
-@pytest.mark.parametrize("body", ["not JSON", "[]", json.dumps({"id": EVENT_ID})])
+@pytest.mark.parametrize(
+    "body",
+    [
+        "not JSON",
+        "[]",
+        json.dumps({"id": EVENT_ID}),
+        json.dumps(
+            {**EVENT, "data": {k: v for k, v in EVENT["data"].items() if k != "sealed_copy"}}
+        ),
+    ],
+)
 def test_refuses_a_body_xipsign_signed_that_is_not_an_event(body: str) -> None:
     refusal = refusal_of(lambda: verify_webhook(body=body, headers=headers_of(body), secret=SECRET))
 

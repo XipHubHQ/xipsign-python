@@ -1,0 +1,67 @@
+{#-
+The SDK's own (XIPSIGN-390), not a copy of the generator's. REQUESTS names each model a request
+sends: each request body's, and each model it holds, through a list, a union or a typed extra member,
+at any depth, read from the generator's parse of the document, so that no model is named here.
+model.py.jinja makes such a model as the generator does, and every other model, each answer's and
+each event's, by the SDK's checked copies in property_templates/. template_of names the template a
+member is read by: for a model a request sends, the generator's own, which request_templates/ holds
+where a checked copy takes its name. A model a request sends that an answer, or an event, holds too
+can't be read both ways, so the generator stops on the first template that imports this one.
+-#}
+{% macro _models_in(property) -%}
+{%- if property.required_properties is defined %} {{ property.class_info.name }}{% endif -%}
+{%- if property.inner_property is defined %}{{ _models_in(property.inner_property) }}{% endif -%}
+{%- if property.inner_properties is defined -%}
+{%- for inner in property.inner_properties %}{{ _models_in(inner) }}{% endfor -%}
+{%- endif -%}
+{%- endmacro %}
+{% macro _held_by(model) -%}
+{%- for property in model.required_properties + model.optional_properties %}{{ _models_in(property) }}{% endfor -%}
+{%- if model.additional_properties %}{{ _models_in(model.additional_properties) }}{% endif -%}
+{%- endmacro %}
+{% macro template_of(property, request) -%}
+{%- if request and property.template in [
+    "any_property.py.jinja",
+    "boolean_property.py.jinja",
+    "datetime_property.py.jinja",
+    "float_property.py.jinja",
+    "int_property.py.jinja",
+    "list_property.py.jinja",
+    "union_property.py.jinja",
+] -%}
+request_templates/{{ property.template }}
+{%- else -%}
+property_templates/{{ property.template }}
+{%- endif -%}
+{%- endmacro %}
+{% set _sent = namespace(names=[]) %}
+{% for collection in openapi.endpoint_collections_by_tag.values() %}
+{% for endpoint in collection.endpoints %}
+{% for body in endpoint.bodies %}
+{% set _sent.names = _sent.names + _models_in(body.prop).split() %}
+{% endfor %}
+{% endfor %}
+{% endfor %}
+{% set _sent.names = _sent.names | unique(case_sensitive=true) | list %}
+{% for _pass in openapi.models %}
+{% set _count = _sent.names | length %}
+{% for model in openapi.models if model.class_info.name in _sent.names %}
+{% set _sent.names = (_sent.names + _held_by(model).split()) | unique(case_sensitive=true) | list %}
+{% endfor %}
+{% if _sent.names | length == _count %}{% break %}{% endif %}
+{% endfor %}
+{% set REQUESTS = _sent.names %}
+{% set _shared = namespace(names=[]) %}
+{% for collection in openapi.endpoint_collections_by_tag.values() %}
+{% for endpoint in collection.endpoints %}
+{% for response in endpoint.responses %}
+{% set _shared.names = _shared.names + (_models_in(response.prop).split() | select("in", REQUESTS) | list) %}
+{% endfor %}
+{% endfor %}
+{% endfor %}
+{% for model in openapi.models if model.class_info.name not in REQUESTS %}
+{% set _shared.names = _shared.names + (_held_by(model).split() | select("in", REQUESTS) | list) %}
+{% endfor %}
+{% if _shared.names %}
+{% include "a request sends and an answer holds " ~ (_shared.names | unique(case_sensitive=true) | join(", ")) ~ ", which the SDK reads one way only" %}
+{% endif %}

@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
+
 if TYPE_CHECKING:
     from ..models.error_error import ErrorError
 
@@ -38,7 +40,7 @@ class Error:
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.error_error import ErrorError
 
-        d = dict(src_dict)
+        d = dict(_checks.mapping(src_dict))
         error = ErrorError.from_dict(d.pop("error"))
 
         error = cls(

@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
 from ..models.webhook_event_data_routing import WebhookEventDataRouting
 from ..models.webhook_event_data_status import WebhookEventDataStatus
 
@@ -128,10 +129,10 @@ class WebhookEventData:
             WebhookEventDataSealedCopyType0,
         )
 
-        d = dict(src_dict)
-        id = d.pop("id")
+        d = dict(_checks.mapping(src_dict))
+        id = _checks.string(d.pop("id"))
 
-        title = d.pop("title")
+        title = _checks.string(d.pop("title"))
 
         status = WebhookEventDataStatus(d.pop("status"))
 
@@ -148,7 +149,11 @@ class WebhookEventData:
                 return seal_failure_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(None | WebhookEventDataSealFailureType0, data)
+            if not (data is None):
+                raise TypeError()
+            seal_failure_type_1 = _checks.null(data)
+
+            return seal_failure_type_1
 
         seal_failure = _parse_seal_failure(d.pop("seal_failure"))
 
@@ -163,18 +168,22 @@ class WebhookEventData:
                 return sealed_copy_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(None | WebhookEventDataSealedCopyType0, data)
+            if not (data is None):
+                raise TypeError()
+            sealed_copy_type_1 = _checks.null(data)
+
+            return sealed_copy_type_1
 
         sealed_copy = _parse_sealed_copy(d.pop("sealed_copy"))
 
         routing = WebhookEventDataRouting(d.pop("routing"))
 
-        created_at = datetime.datetime.fromisoformat(d.pop("created_at"))
+        created_at = _checks.date_time(d.pop("created_at"))
 
-        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
+        expires_at = _checks.date_time(d.pop("expires_at"))
 
         documents = []
-        _documents = d.pop("documents")
+        _documents = _checks.array(d.pop("documents"))
         for documents_item_data in _documents:
             documents_item = WebhookEventDataDocumentsItem.from_dict(
                 documents_item_data
@@ -183,7 +192,7 @@ class WebhookEventData:
             documents.append(documents_item)
 
         recipients = []
-        _recipients = d.pop("recipients")
+        _recipients = _checks.array(d.pop("recipients"))
         for recipients_item_data in _recipients:
             recipients_item = WebhookEventDataRecipientsItem.from_dict(
                 recipients_item_data

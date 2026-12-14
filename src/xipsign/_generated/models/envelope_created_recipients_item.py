@@ -5,6 +5,7 @@ from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
 from ..models.envelope_created_recipients_item_role import (
     EnvelopeCreatedRecipientsItemRole,
 )
@@ -56,14 +57,14 @@ class EnvelopeCreatedRecipientsItem:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        id = d.pop("id")
+        d = dict(_checks.mapping(src_dict))
+        id = _checks.string(d.pop("id"))
 
-        order = d.pop("order")
+        order = _checks.integer(d.pop("order"))
 
-        name = d.pop("name")
+        name = _checks.string(d.pop("name"))
 
-        email = d.pop("email")
+        email = _checks.string(d.pop("email"))
 
         role = EnvelopeCreatedRecipientsItemRole(d.pop("role"))
 

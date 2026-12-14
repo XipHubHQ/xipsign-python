@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, Self, TypeVar, cast
+from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
 from ..models.webhook_event_data_recipients_item_role import (
     WebhookEventDataRecipientsItemRole,
 )
@@ -89,14 +90,14 @@ class WebhookEventDataRecipientsItem:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        id = d.pop("id")
+        d = dict(_checks.mapping(src_dict))
+        id = _checks.string(d.pop("id"))
 
-        order = d.pop("order")
+        order = _checks.integer(d.pop("order"))
 
-        name = d.pop("name")
+        name = _checks.string(d.pop("name"))
 
-        email = d.pop("email")
+        email = _checks.string(d.pop("email"))
 
         role = WebhookEventDataRecipientsItemRole(d.pop("role"))
 
@@ -108,12 +109,16 @@ class WebhookEventDataRecipientsItem:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                signed_at_type_0 = datetime.datetime.fromisoformat(data)
+                signed_at_type_0 = _checks.date_time(data)
 
                 return signed_at_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(datetime.datetime | None, data)
+            if not (data is None):
+                raise TypeError()
+            signed_at_type_1 = _checks.null(data)
+
+            return signed_at_type_1
 
         signed_at = _parse_signed_at(d.pop("signed_at"))
 
@@ -123,19 +128,35 @@ class WebhookEventDataRecipientsItem:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                declined_at_type_0 = datetime.datetime.fromisoformat(data)
+                declined_at_type_0 = _checks.date_time(data)
 
                 return declined_at_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(datetime.datetime | None, data)
+            if not (data is None):
+                raise TypeError()
+            declined_at_type_1 = _checks.null(data)
+
+            return declined_at_type_1
 
         declined_at = _parse_declined_at(d.pop("declined_at"))
 
         def _parse_decline_reason(data: object) -> None | str:
             if data is None:
                 return data
-            return cast(None | str, data)
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                decline_reason_type_0 = _checks.string(data)
+
+                return decline_reason_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not (data is None):
+                raise TypeError()
+            decline_reason_type_1 = _checks.null(data)
+
+            return decline_reason_type_1
 
         decline_reason = _parse_decline_reason(d.pop("decline_reason"))
 

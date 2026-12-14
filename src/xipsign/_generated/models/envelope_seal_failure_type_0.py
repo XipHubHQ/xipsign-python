@@ -6,6 +6,7 @@ from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
 from ..models.envelope_seal_failure_type_0_code import EnvelopeSealFailureType0Code
 
 T = TypeVar("T", bound="EnvelopeSealFailureType0")
@@ -40,10 +41,10 @@ class EnvelopeSealFailureType0:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
+        d = dict(_checks.mapping(src_dict))
         code = EnvelopeSealFailureType0Code(d.pop("code"))
 
-        failed_at = datetime.datetime.fromisoformat(d.pop("failed_at"))
+        failed_at = _checks.date_time(d.pop("failed_at"))
 
         envelope_seal_failure_type_0 = cls(
             code=code,

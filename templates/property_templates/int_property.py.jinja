@@ -1,0 +1,25 @@
+{#-
+A copy of openapi-python-client 0.30.0's templates/property_templates/int_property.py.jinja, under
+its MIT license (THIRD-PARTY-NOTICES.md), with construct and check_type_for_construct added, so that
+a member is read only where the answer holds it as a JSON number with no fraction, never true or
+false, by the SDK's own check in src/xipsign/_checks.py (XIPSIGN-390).
+-#}
+{% macro construct_function(property, source) %}
+_checks.integer({{ source }})
+{% endmacro %}
+
+{% from "property_templates/property_macros.py.jinja" import construct_template %}
+
+{% macro construct(property, source) %}
+{{ construct_template(construct_function, property, source) }}
+{% endmacro %}
+
+{% macro check_type_for_construct(property, source) %}(isinstance({{ source }}, int) and not isinstance({{ source }}, bool)){% endmacro %}
+
+{% macro transform_header(source) %}
+str({{ source }})
+{% endmacro %}
+
+{% macro multipart(property, source, name) %}
+files.append(({{ name }}, (None, str({{source}}).encode(), "text/plain")))
+{% endmacro %}

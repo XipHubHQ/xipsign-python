@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, Self, TypeVar, cast
+from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
+
+from ... import _checks
 
 T = TypeVar("T", bound="DraftCreated")
 
@@ -44,17 +46,29 @@ class DraftCreated:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        id = d.pop("id")
+        d = dict(_checks.mapping(src_dict))
+        id = _checks.string(d.pop("id"))
 
         def _parse_prepare_url(data: object) -> None | str:
             if data is None:
                 return data
-            return cast(None | str, data)
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                prepare_url_type_0 = _checks.string(data)
+
+                return prepare_url_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not (data is None):
+                raise TypeError()
+            prepare_url_type_1 = _checks.null(data)
+
+            return prepare_url_type_1
 
         prepare_url = _parse_prepare_url(d.pop("prepare_url"))
 
-        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
+        expires_at = _checks.date_time(d.pop("expires_at"))
 
         draft_created = cls(
             id=id,

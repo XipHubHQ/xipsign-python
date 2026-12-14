@@ -1,0 +1,24 @@
+{#-
+A copy of openapi-python-client 0.30.0's templates/str_enum.py.jinja, under its MIT license
+(THIRD-PARTY-NOTICES.md), with _missing_ added, so that a value the class doesn't list reads as its
+UNKNOWN case, which keeps the value, where the original raised ValueError (XIPSIGN-360).
+-#}
+from enum import StrEnum
+from typing import Self
+
+class {{ enum.class_info.name }}(StrEnum):
+    {% for key, value in enum.values|dictsort(true) %}
+    {{ key }} = "{{ value }}"
+    {% endfor %}
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+    @classmethod
+    def _missing_(cls, value: object) -> Self | None:
+        if not isinstance(value, str):
+            return None
+        unknown = str.__new__(cls, value)
+        unknown._name_ = "UNKNOWN"
+        unknown._value_ = value
+        return unknown

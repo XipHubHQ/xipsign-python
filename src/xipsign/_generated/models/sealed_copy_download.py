@@ -6,6 +6,8 @@ from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
+
 T = TypeVar("T", bound="SealedCopyDownload")
 
 
@@ -53,16 +55,16 @@ class SealedCopyDownload:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        size_bytes = d.pop("size_bytes")
+        d = dict(_checks.mapping(src_dict))
+        size_bytes = _checks.integer(d.pop("size_bytes"))
 
-        sha256 = d.pop("sha256")
+        sha256 = _checks.string(d.pop("sha256"))
 
-        sealed_at = datetime.datetime.fromisoformat(d.pop("sealed_at"))
+        sealed_at = _checks.date_time(d.pop("sealed_at"))
 
-        url = d.pop("url")
+        url = _checks.string(d.pop("url"))
 
-        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
+        expires_at = _checks.date_time(d.pop("expires_at"))
 
         sealed_copy_download = cls(
             size_bytes=size_bytes,

@@ -1,0 +1,13 @@
+{#-
+A copy of openapi-python-client 0.30.0's templates/property_templates/int_property.py.jinja, under
+its MIT license (THIRD-PARTY-NOTICES.md), unchanged, so that a model a request sends reads such a
+member as the generator does, where the SDK's checked copy in property_templates/ takes this one's
+name (XIPSIGN-390).
+-#}
+{% macro transform_header(source) %}
+str({{ source }})
+{% endmacro %}
+
+{% macro multipart(property, source, name) %}
+files.append(({{ name }}, (None, str({{source}}).encode(), "text/plain")))
+{% endmacro %}

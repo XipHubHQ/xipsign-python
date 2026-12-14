@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import Self
 
 
 class ErrorErrorCode(StrEnum):
@@ -7,6 +8,7 @@ class ErrorErrorCode(StrEnum):
     CODE_INVALID = "code_invalid"
     CODE_REQUIRED = "code_required"
     CONFLICT = "conflict"
+    CURSOR_INVALID = "cursor_invalid"
     DOCUMENT_MISMATCH = "document_mismatch"
     DOCUMENT_NOT_CONVERTIBLE = "document_not_convertible"
     DOCUMENT_UNAVAILABLE = "document_unavailable"
@@ -29,6 +31,7 @@ class ErrorErrorCode(StrEnum):
     NOT_YOUR_TURN = "not_your_turn"
     ORG_CHANGED = "org_changed"
     ORIGIN_REFUSED = "origin_refused"
+    PARAMETER_UNKNOWN = "parameter_unknown"
     RATE_LIMIT_EXCEEDED = "rate_limit_exceeded"
     REQUEST_TIMEOUT = "request_timeout"
     SERVICE_UNAVAILABLE = "service_unavailable"
@@ -40,3 +43,12 @@ class ErrorErrorCode(StrEnum):
 
     def __str__(self) -> str:
         return str(self.value)
+
+    @classmethod
+    def _missing_(cls, value: object) -> Self | None:
+        if not isinstance(value, str):
+            return None
+        unknown = str.__new__(cls, value)
+        unknown._name_ = "UNKNOWN"
+        unknown._value_ = value
+        return unknown
