@@ -4,8 +4,7 @@ from collections.abc import Mapping
 from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
-
-from ... import _checks
+from attrs import field as _attrs_field
 
 T = TypeVar("T", bound="CreateSigningSession")
 
@@ -20,6 +19,7 @@ class CreateSigningSession:
 
     recipient_id: str
     origin: str
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         recipient_id = self.recipient_id
@@ -27,7 +27,7 @@ class CreateSigningSession:
         origin = self.origin
 
         field_dict: dict[str, Any] = {}
-
+        field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "recipient_id": recipient_id,
@@ -39,14 +39,31 @@ class CreateSigningSession:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(_checks.mapping(src_dict))
-        recipient_id = _checks.string(d.pop("recipient_id"))
+        d = dict(src_dict)
+        recipient_id = d.pop("recipient_id")
 
-        origin = _checks.string(d.pop("origin"))
+        origin = d.pop("origin")
 
         create_signing_session = cls(
             recipient_id=recipient_id,
             origin=origin,
         )
 
+        create_signing_session.additional_properties = d
         return create_signing_session
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

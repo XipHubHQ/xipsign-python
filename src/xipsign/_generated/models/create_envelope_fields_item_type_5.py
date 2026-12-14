@@ -10,8 +10,8 @@ from typing import (
 )
 
 from attrs import define as _attrs_define
+from attrs import field as _attrs_field
 
-from ... import _checks
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="CreateEnvelopeFieldsItemType5")
@@ -41,6 +41,7 @@ class CreateEnvelopeFieldsItemType5:
     width: int
     height: int
     value: bool | Unset = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         kind = self.kind
@@ -62,7 +63,7 @@ class CreateEnvelopeFieldsItemType5:
         value = self.value
 
         field_dict: dict[str, Any] = {}
-
+        field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "kind": kind,
@@ -82,31 +83,26 @@ class CreateEnvelopeFieldsItemType5:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(_checks.mapping(src_dict))
+        d = dict(src_dict)
         kind = cast(Literal["checkbox"], d.pop("kind"))
         if kind != "checkbox":
             raise ValueError(f"kind must match const 'checkbox', got '{kind}'")
 
-        recipient = _checks.integer(d.pop("recipient"))
+        recipient = d.pop("recipient")
 
-        document = _checks.integer(d.pop("document"))
+        document = d.pop("document")
 
-        page = _checks.integer(d.pop("page"))
+        page = d.pop("page")
 
-        x = _checks.integer(d.pop("x"))
+        x = d.pop("x")
 
-        y = _checks.integer(d.pop("y"))
+        y = d.pop("y")
 
-        width = _checks.integer(d.pop("width"))
+        width = d.pop("width")
 
-        height = _checks.integer(d.pop("height"))
+        height = d.pop("height")
 
-        _value = d.pop("value", UNSET)
-        value: bool | Unset
-        if isinstance(_value, Unset):
-            value = UNSET
-        else:
-            value = _checks.boolean(_value)
+        value = d.pop("value", UNSET)
 
         create_envelope_fields_item_type_5 = cls(
             kind=kind,
@@ -120,4 +116,21 @@ class CreateEnvelopeFieldsItemType5:
             value=value,
         )
 
+        create_envelope_fields_item_type_5.additional_properties = d
         return create_envelope_fields_item_type_5
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

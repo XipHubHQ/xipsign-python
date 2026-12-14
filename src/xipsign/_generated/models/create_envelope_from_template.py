@@ -5,8 +5,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
-
-from ... import _checks
+from attrs import field as _attrs_field
 
 if TYPE_CHECKING:
     from ..models.create_envelope_from_template_recipients_item import (
@@ -29,6 +28,7 @@ class CreateEnvelopeFromTemplate:
     title: str
     recipients: list[CreateEnvelopeFromTemplateRecipientsItem]
     expires_at: datetime.datetime
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         title = self.title
@@ -41,7 +41,7 @@ class CreateEnvelopeFromTemplate:
         expires_at = self.expires_at.isoformat()
 
         field_dict: dict[str, Any] = {}
-
+        field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "title": title,
@@ -58,11 +58,11 @@ class CreateEnvelopeFromTemplate:
             CreateEnvelopeFromTemplateRecipientsItem,
         )
 
-        d = dict(_checks.mapping(src_dict))
-        title = _checks.string(d.pop("title"))
+        d = dict(src_dict)
+        title = d.pop("title")
 
         recipients = []
-        _recipients = _checks.array(d.pop("recipients"))
+        _recipients = d.pop("recipients")
         for recipients_item_data in _recipients:
             recipients_item = CreateEnvelopeFromTemplateRecipientsItem.from_dict(
                 recipients_item_data
@@ -70,7 +70,7 @@ class CreateEnvelopeFromTemplate:
 
             recipients.append(recipients_item)
 
-        expires_at = _checks.date_time(d.pop("expires_at"))
+        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
 
         create_envelope_from_template = cls(
             title=title,
@@ -78,4 +78,21 @@ class CreateEnvelopeFromTemplate:
             expires_at=expires_at,
         )
 
+        create_envelope_from_template.additional_properties = d
         return create_envelope_from_template
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

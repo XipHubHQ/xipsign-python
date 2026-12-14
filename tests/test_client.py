@@ -10,6 +10,7 @@ import json
 import re
 import traceback
 import uuid
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any, cast
 
@@ -40,6 +41,19 @@ CLIENTS: list[type[XipSign] | type[AsyncXipSign]] = [XipSign, AsyncXipSign]
 
 UNAUTHORIZED = {"error": {"code": "unauthorized", "message": "Use a key.", "request_id": "req_1"}}
 NOT_FOUND = {"error": {"code": "not_found", "message": "No envelope.", "request_id": "req_2"}}
+PARAMETER_UNKNOWN = {
+    "error": {"code": "parameter_unknown", "message": "Remove routng.", "request_id": "req_4"}
+}
+
+UNNAMED = "routng"
+"""A member no schema of the document names: `routing`, misspelled."""
+
+BODIES = sorted(
+    operation_id
+    for operation_id, (_, _, operation) in OPERATIONS.items()
+    if "requestBody" in operation
+)
+"""Each operation that sends a body."""
 
 PROXY = "http://proxy.lender.example:3128"
 """A proxy the environment names, made for the spec."""
@@ -83,6 +97,20 @@ class Gateway(Server):
         return httpx2.Response(self.status, content=self.content, headers=self.headers)
 
 
+class CutOff(httpx2.SyncByteStream, httpx2.AsyncByteStream):
+    """An answer's body that stops partway, as a connection closed mid-answer leaves one."""
+
+    def __iter__(self) -> Iterator[bytes]:
+        yield b'{"id": "'
+        raise httpx2.RemoteProtocolError(
+            "peer closed connection without sending complete message body"
+        )
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        for chunk in self:
+            yield chunk
+
+
 async def awaited(awaitable: Any) -> Any:
     """What `awaitable` answers."""
     return await awaitable
@@ -99,18 +127,27 @@ def model_of(reference: str) -> Any:
     return getattr(models, reference.rsplit("/", 1)[-1])
 
 
+def body_of(operation: dict[str, Any]) -> tuple[Any, Any]:
+    """The model an operation's body is read by, and the document's own example of the body."""
+    content = operation["requestBody"]["content"]["application/json"]
+    return model_of(content["schema"]["$ref"]), content["example"]
+
+
 def arguments_of(
-    verb_path_operation: tuple[str, str, dict[str, Any]],
+    verb_path_operation: tuple[str, str, dict[str, Any]], written: Any = None
 ) -> tuple[list[Any], dict[str, Any]]:
-    """The arguments that call an operation with the document's own example as its body."""
+    """
+    The arguments that call an operation with `written` as its body, read by the body's model, or
+    with the document's own example where `written` is `None`.
+    """
     _, path, operation = verb_path_operation
     args: list[Any] = [ENVELOPE_ID] if "{id}" in path else []
     kwargs: dict[str, Any] = {}
     if any(p.get("$ref", "").endswith("/IdempotencyKey") for p in operation.get("parameters", [])):
         kwargs["idempotency_key"] = IDEMPOTENCY_KEY
     if "requestBody" in operation:
-        content = operation["requestBody"]["content"]["application/json"]
-        kwargs["body"] = model_of(content["schema"]["$ref"]).from_dict(content["example"])
+        model, example = body_of(operation)
+        kwargs["body"] = model.from_dict(example if written is None else written)
     return args, kwargs
 
 
@@ -141,6 +178,29 @@ def proxied(client_class: type[XipSign] | type[AsyncXipSign], base_url: str) -> 
     return asyncio.run(inspected())
 
 
+def with_unnamed(value: Any) -> Any:
+    """`value` with `UNNAMED` added to each object it holds, at any depth."""
+    if isinstance(value, dict):
+        return {**{key: with_unnamed(member) for key, member in value.items()}, UNNAMED: "at_once"}
+    if isinstance(value, list):
+        return [with_unnamed(item) for item in value]
+    return value
+
+
+def unnamed_in(value: Any, at: str = "") -> set[str]:
+    """Where `value` holds `UNNAMED`: the path to each object that holds it."""
+    found: set[str] = set()
+    if isinstance(value, dict):
+        if UNNAMED in value:
+            found.add(at)
+        for key, member in value.items():
+            found |= unnamed_in(member, f"{at}/{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            found |= unnamed_in(item, f"{at}/{index}")
+    return found
+
+
 ENVELOPE = success_of(OPERATIONS["getEnvelope"][2])[2]
 """The document's own example of an envelope."""
 
@@ -158,6 +218,24 @@ UNREADABLE = [
     pytest.param(404, json.dumps([NOT_FOUND]).encode(), id="an array"),
     pytest.param(200, b"null", id="null"),
     pytest.param(200, json.dumps({**ENVELOPE, "title": 5}).encode(), id="a member of another type"),
+    pytest.param(
+        200,
+        json.dumps(
+            {
+                **ENVELOPE,
+                "documents": [
+                    {**document, "size_bytes": float(document["size_bytes"])}
+                    for document in ENVELOPE["documents"]
+                ],
+            }
+        ).encode(),
+        id="an integer written with a fraction",
+    ),
+    pytest.param(
+        200,
+        json.dumps({k: v for k, v in ENVELOPE.items() if k != "sealed_copy"}).encode(),
+        id="a required member that may be null, left out",
+    ),
     pytest.param(404, json.dumps(LOOK_ALIKE).encode(), id="the look-alike"),
     pytest.param(
         404,
@@ -300,6 +378,76 @@ def test_raises_with_the_status_headers_and_body_where_the_answer_is_not_the_api
     assert raised.value.content == content
     assert raised.value.__cause__ is None
     assert raised.value.__context__ is None
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_raises_httpx2s_own_error_where_an_answer_stops_partway(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    def cut_off(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, headers={"content-type": "application/json"}, stream=CutOff())
+
+    client = client_class(api_key=KEY, transport=httpx2.MockTransport(cut_off))
+
+    with pytest.raises(httpx2.RemoteProtocolError):
+        called(client, "getEnvelope", ENVELOPE_ID)
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+@pytest.mark.parametrize("operation_id", BODIES)
+def test_sends_a_member_the_document_doesnt_name_and_reads_the_apis_refusal_of_it(
+    client_class: type[XipSign] | type[AsyncXipSign], operation_id: str
+) -> None:
+    written = with_unnamed(body_of(OPERATIONS[operation_id][2])[1])
+    server = Server(400, PARAMETER_UNKNOWN)
+    client = client_class(api_key=KEY, transport=server.transport())
+    args, kwargs = arguments_of(OPERATIONS[operation_id], written)
+
+    response = called(client, operation_id, *args, **kwargs)
+
+    [request] = server.requests
+    assert unnamed_in(json.loads(request.content)) == unnamed_in(written)
+    assert response.status_code == 400
+    assert isinstance(response.parsed, models.Error)
+    assert response.parsed.error.code == models.ErrorErrorCode.PARAMETER_UNKNOWN
+
+
+def test_holds_a_member_the_document_doesnt_name_in_a_request_model_by_its_name() -> None:
+    _, example = body_of(OPERATIONS["createEnvelope"][2])
+    body = models.CreateEnvelope.from_dict({**example, UNNAMED: "at_once"})
+
+    assert body.additional_keys == [UNNAMED]
+    assert body[UNNAMED] == "at_once"
+    del body[UNNAMED]
+    body["feilds"] = []
+    assert UNNAMED not in body
+    assert body.to_dict()["feilds"] == []
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_sends_a_whole_number_written_with_a_fraction_and_a_tuple_as_they_are_written(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, model, answer = success_of(OPERATIONS["createEnvelope"][2])
+    _, example = body_of(OPERATIONS["createEnvelope"][2])
+    written = {
+        **example,
+        "documents": tuple(example["documents"]),
+        "fields": [{**field, "x": float(field["x"])} for field in example["fields"]],
+    }
+    server = Server(status, answer)
+    client = client_class(api_key=KEY, transport=server.transport())
+    args, kwargs = arguments_of(OPERATIONS["createEnvelope"], written)
+
+    response = called(client, "createEnvelope", *args, **kwargs)
+
+    [request] = server.requests
+    sent = json.loads(request.content)
+    assert sent["documents"] == example["documents"]
+    assert [repr(field["x"]) for field in sent["fields"]] == [
+        repr(float(field["x"])) for field in example["fields"]
+    ]
+    assert isinstance(response.parsed, model)
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)

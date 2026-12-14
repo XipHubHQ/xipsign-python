@@ -2,7 +2,7 @@
 
 The client in `src/xipsign/_generated`, built into the package as `xipsign/_generated`, is made by
 `openapi-python-client` from its templates, which `scripts/generate.sh` runs into the SDK, and
-`templates/` holds copies of some of them, changed for the SDK. Both come under its own license:
+`templates/` holds copies of some of them. Both come under its own license:
 
 ```text
 MIT License

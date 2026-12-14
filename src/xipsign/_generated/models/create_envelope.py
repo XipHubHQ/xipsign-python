@@ -5,8 +5,8 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
+from attrs import field as _attrs_field
 
-from ... import _checks
 from ..models.create_envelope_routing import CreateEnvelopeRouting
 from ..types import UNSET, Unset
 
@@ -65,6 +65,7 @@ class CreateEnvelope:
         ]
         | Unset
     ) = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.create_envelope_fields_item_type_0 import (
@@ -120,7 +121,7 @@ class CreateEnvelope:
                 fields.append(fields_item)
 
         field_dict: dict[str, Any] = {}
-
+        field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "title": title,
@@ -161,18 +162,18 @@ class CreateEnvelope:
             CreateEnvelopeRecipientsItem,
         )
 
-        d = dict(_checks.mapping(src_dict))
-        title = _checks.string(d.pop("title"))
+        d = dict(src_dict)
+        title = d.pop("title")
 
         documents = []
-        _documents = _checks.array(d.pop("documents"))
+        _documents = d.pop("documents")
         for documents_item_data in _documents:
             documents_item = CreateEnvelopeDocumentsItem.from_dict(documents_item_data)
 
             documents.append(documents_item)
 
         recipients = []
-        _recipients = _checks.array(d.pop("recipients"))
+        _recipients = d.pop("recipients")
         for recipients_item_data in _recipients:
             recipients_item = CreateEnvelopeRecipientsItem.from_dict(
                 recipients_item_data
@@ -180,7 +181,7 @@ class CreateEnvelope:
 
             recipients.append(recipients_item)
 
-        expires_at = _checks.date_time(d.pop("expires_at"))
+        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
 
         _routing = d.pop("routing", UNSET)
         routing: CreateEnvelopeRouting | Unset
@@ -203,7 +204,7 @@ class CreateEnvelope:
         ) = UNSET
         if _fields is not UNSET:
             fields = []
-            for fields_item_data in _checks.array(_fields):
+            for fields_item_data in _fields:
 
                 def _parse_fields_item(
                     data: object,
@@ -284,4 +285,21 @@ class CreateEnvelope:
             fields=fields,
         )
 
+        create_envelope.additional_properties = d
         return create_envelope
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties
