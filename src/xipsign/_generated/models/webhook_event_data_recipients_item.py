@@ -109,7 +109,7 @@ class WebhookEventDataRecipientsItem:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                signed_at_type_0 = datetime.datetime.fromisoformat(data)
+                signed_at_type_0 = _checks.date_time(data)
 
                 return signed_at_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
@@ -128,7 +128,7 @@ class WebhookEventDataRecipientsItem:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                declined_at_type_0 = datetime.datetime.fromisoformat(data)
+                declined_at_type_0 = _checks.date_time(data)
 
                 return declined_at_type_0
             except (TypeError, ValueError, AttributeError, KeyError):

@@ -58,7 +58,7 @@ class EnvelopeVoided:
         if status != "voided":
             raise ValueError(f"status must match const 'voided', got '{status}'")
 
-        voided_at = datetime.datetime.fromisoformat(d.pop("voided_at"))
+        voided_at = _checks.date_time(d.pop("voided_at"))
 
         envelope_voided = cls(
             id=id,

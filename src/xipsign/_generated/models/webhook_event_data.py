@@ -178,9 +178,9 @@ class WebhookEventData:
 
         routing = WebhookEventDataRouting(d.pop("routing"))
 
-        created_at = datetime.datetime.fromisoformat(d.pop("created_at"))
+        created_at = _checks.date_time(d.pop("created_at"))
 
-        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
+        expires_at = _checks.date_time(d.pop("expires_at"))
 
         documents = []
         _documents = _checks.array(d.pop("documents"))

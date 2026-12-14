@@ -44,7 +44,7 @@ class EnvelopeSealFailureType0:
         d = dict(_checks.mapping(src_dict))
         code = EnvelopeSealFailureType0Code(d.pop("code"))
 
-        failed_at = datetime.datetime.fromisoformat(d.pop("failed_at"))
+        failed_at = _checks.date_time(d.pop("failed_at"))
 
         envelope_seal_failure_type_0 = cls(
             code=code,

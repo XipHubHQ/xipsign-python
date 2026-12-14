@@ -50,7 +50,7 @@ class WebhookEventDataSealedCopyType0:
 
         sha256 = _checks.string(d.pop("sha256"))
 
-        sealed_at = datetime.datetime.fromisoformat(d.pop("sealed_at"))
+        sealed_at = _checks.date_time(d.pop("sealed_at"))
 
         webhook_event_data_sealed_copy_type_0 = cls(
             size_bytes=size_bytes,

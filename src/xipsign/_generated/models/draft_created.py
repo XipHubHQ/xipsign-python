@@ -68,7 +68,7 @@ class DraftCreated:
 
         prepare_url = _parse_prepare_url(d.pop("prepare_url"))
 
-        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
+        expires_at = _checks.date_time(d.pop("expires_at"))
 
         draft_created = cls(
             id=id,

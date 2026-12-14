@@ -5,8 +5,16 @@ answers its value as it is, or raises `TypeError` or `ValueError`, which quote n
 templates in templates/ write the calls, and only the generated client makes them.
 """
 
+import datetime
+import re
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Final
+
+_DATE_TIME: Final = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]+)?"
+    r"([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])"
+)
+"""RFC 3339's date-time: a date, a time and an offset, each written in full."""
 
 
 def mapping(value: object) -> Mapping[str, Any]:
@@ -55,3 +63,15 @@ def null(value: object) -> None:
     """Nothing, where `value` is `null`."""
     if value is not None:
         raise TypeError
+
+
+def date_time(value: object) -> datetime.datetime:
+    """`value` as a moment, where it is RFC 3339's date-time: a date, a time and an offset."""
+    if not isinstance(value, str):
+        raise TypeError
+    if _DATE_TIME.fullmatch(value) is None:
+        raise ValueError
+    try:
+        return datetime.datetime.fromisoformat(value.upper())
+    except ValueError:
+        raise ValueError from None

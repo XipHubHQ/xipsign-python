@@ -182,7 +182,7 @@ class CreateEnvelope:
 
             recipients.append(recipients_item)
 
-        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
+        expires_at = _checks.date_time(d.pop("expires_at"))
 
         _routing = d.pop("routing", UNSET)
         routing: CreateEnvelopeRouting | Unset

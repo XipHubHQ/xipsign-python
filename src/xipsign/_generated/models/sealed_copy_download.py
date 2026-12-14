@@ -60,11 +60,11 @@ class SealedCopyDownload:
 
         sha256 = _checks.string(d.pop("sha256"))
 
-        sealed_at = datetime.datetime.fromisoformat(d.pop("sealed_at"))
+        sealed_at = _checks.date_time(d.pop("sealed_at"))
 
         url = _checks.string(d.pop("url"))
 
-        expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
+        expires_at = _checks.date_time(d.pop("expires_at"))
 
         sealed_copy_download = cls(
             size_bytes=size_bytes,
