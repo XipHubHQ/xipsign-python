@@ -12,6 +12,8 @@ from typing import (
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ... import _checks
+
 T = TypeVar("T", bound="CreateEnvelopeFieldsItemType1")
 
 
@@ -75,24 +77,24 @@ class CreateEnvelopeFieldsItemType1:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
+        d = dict(_checks.mapping(src_dict))
         kind = cast(Literal["initials"], d.pop("kind"))
         if kind != "initials":
             raise ValueError(f"kind must match const 'initials', got '{kind}'")
 
-        recipient = d.pop("recipient")
+        recipient = _checks.integer(d.pop("recipient"))
 
-        document = d.pop("document")
+        document = _checks.integer(d.pop("document"))
 
-        page = d.pop("page")
+        page = _checks.integer(d.pop("page"))
 
-        x = d.pop("x")
+        x = _checks.integer(d.pop("x"))
 
-        y = d.pop("y")
+        y = _checks.integer(d.pop("y"))
 
-        width = d.pop("width")
+        width = _checks.integer(d.pop("width"))
 
-        height = d.pop("height")
+        height = _checks.integer(d.pop("height"))
 
         create_envelope_fields_item_type_1 = cls(
             kind=kind,
@@ -105,7 +107,13 @@ class CreateEnvelopeFieldsItemType1:
             height=height,
         )
 
-        create_envelope_fields_item_type_1.additional_properties = d
+        additional_properties = {}
+        for prop_name, prop_dict in d.items():
+            additional = prop_dict
+
+            additional_properties[prop_name] = additional
+
+        create_envelope_fields_item_type_1.additional_properties = additional_properties
         return create_envelope_fields_item_type_1
 
     @property

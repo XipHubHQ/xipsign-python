@@ -6,6 +6,8 @@ from typing import Any, Self, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ... import _checks
+
 T = TypeVar("T", bound="CreateDraftDocumentsItem")
 
 
@@ -49,14 +51,14 @@ class CreateDraftDocumentsItem:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        name = d.pop("name")
+        d = dict(_checks.mapping(src_dict))
+        name = _checks.string(d.pop("name"))
 
-        url = d.pop("url")
+        url = _checks.string(d.pop("url"))
 
-        sha256 = d.pop("sha256")
+        sha256 = _checks.string(d.pop("sha256"))
 
-        origin = d.pop("origin")
+        origin = _checks.string(d.pop("origin"))
 
         create_draft_documents_item = cls(
             name=name,
@@ -65,7 +67,13 @@ class CreateDraftDocumentsItem:
             origin=origin,
         )
 
-        create_draft_documents_item.additional_properties = d
+        additional_properties = {}
+        for prop_name, prop_dict in d.items():
+            additional = prop_dict
+
+            additional_properties[prop_name] = additional
+
+        create_draft_documents_item.additional_properties = additional_properties
         return create_draft_documents_item
 
     @property

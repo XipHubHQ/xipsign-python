@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Self, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ... import _checks
 from ..models.create_envelope_routing import CreateEnvelopeRouting
 from ..types import UNSET, Unset
 
@@ -162,18 +163,18 @@ class CreateEnvelope:
             CreateEnvelopeRecipientsItem,
         )
 
-        d = dict(src_dict)
-        title = d.pop("title")
+        d = dict(_checks.mapping(src_dict))
+        title = _checks.string(d.pop("title"))
 
         documents = []
-        _documents = d.pop("documents")
+        _documents = _checks.array(d.pop("documents"))
         for documents_item_data in _documents:
             documents_item = CreateEnvelopeDocumentsItem.from_dict(documents_item_data)
 
             documents.append(documents_item)
 
         recipients = []
-        _recipients = d.pop("recipients")
+        _recipients = _checks.array(d.pop("recipients"))
         for recipients_item_data in _recipients:
             recipients_item = CreateEnvelopeRecipientsItem.from_dict(
                 recipients_item_data
@@ -204,7 +205,7 @@ class CreateEnvelope:
         ) = UNSET
         if _fields is not UNSET:
             fields = []
-            for fields_item_data in _fields:
+            for fields_item_data in _checks.array(_fields):
 
                 def _parse_fields_item(
                     data: object,
@@ -285,7 +286,13 @@ class CreateEnvelope:
             fields=fields,
         )
 
-        create_envelope.additional_properties = d
+        additional_properties = {}
+        for prop_name, prop_dict in d.items():
+            additional = prop_dict
+
+            additional_properties[prop_name] = additional
+
+        create_envelope.additional_properties = additional_properties
         return create_envelope
 
     @property

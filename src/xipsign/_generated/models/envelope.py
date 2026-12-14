@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
 from ..models.envelope_routing import EnvelopeRouting
 from ..models.envelope_status import EnvelopeStatus
 
@@ -110,10 +111,10 @@ class Envelope:
         from ..models.envelope_seal_failure_type_0 import EnvelopeSealFailureType0
         from ..models.envelope_sealed_copy_type_0 import EnvelopeSealedCopyType0
 
-        d = dict(src_dict)
-        id = d.pop("id")
+        d = dict(_checks.mapping(src_dict))
+        id = _checks.string(d.pop("id"))
 
-        title = d.pop("title")
+        title = _checks.string(d.pop("title"))
 
         status = EnvelopeStatus(d.pop("status"))
 
@@ -128,7 +129,11 @@ class Envelope:
                 return seal_failure_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(EnvelopeSealFailureType0 | None, data)
+            if not (data is None):
+                raise TypeError()
+            seal_failure_type_1 = _checks.null(data)
+
+            return seal_failure_type_1
 
         seal_failure = _parse_seal_failure(d.pop("seal_failure"))
 
@@ -143,7 +148,11 @@ class Envelope:
                 return sealed_copy_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(EnvelopeSealedCopyType0 | None, data)
+            if not (data is None):
+                raise TypeError()
+            sealed_copy_type_1 = _checks.null(data)
+
+            return sealed_copy_type_1
 
         sealed_copy = _parse_sealed_copy(d.pop("sealed_copy"))
 
@@ -154,14 +163,14 @@ class Envelope:
         expires_at = datetime.datetime.fromisoformat(d.pop("expires_at"))
 
         documents = []
-        _documents = d.pop("documents")
+        _documents = _checks.array(d.pop("documents"))
         for documents_item_data in _documents:
             documents_item = EnvelopeDocumentsItem.from_dict(documents_item_data)
 
             documents.append(documents_item)
 
         recipients = []
-        _recipients = d.pop("recipients")
+        _recipients = _checks.array(d.pop("recipients"))
         for recipients_item_data in _recipients:
             recipients_item = EnvelopeRecipientsItem.from_dict(recipients_item_data)
 

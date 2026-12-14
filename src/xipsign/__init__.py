@@ -8,7 +8,7 @@ checks a delivery's signature. The models each method takes and answers are in `
 
 from ._document import API_VERSION
 from ._generated.types import Response
-from .client import AsyncXipSign, XipSign
+from .client import AsyncXipSign, UnreadableAnswerError, XipSign
 from .config import WEBHOOK_TOLERANCE_SECONDS
 from .webhooks import (
     WebhookBody,
@@ -23,6 +23,7 @@ __all__ = [
     "WEBHOOK_TOLERANCE_SECONDS",
     "AsyncXipSign",
     "Response",
+    "UnreadableAnswerError",
     "WebhookBody",
     "WebhookHeaders",
     "WebhookVerificationError",

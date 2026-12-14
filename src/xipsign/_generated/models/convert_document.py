@@ -6,6 +6,8 @@ from typing import Any, Self, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ... import _checks
+
 T = TypeVar("T", bound="ConvertDocument")
 
 
@@ -39,17 +41,23 @@ class ConvertDocument:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        name = d.pop("name")
+        d = dict(_checks.mapping(src_dict))
+        name = _checks.string(d.pop("name"))
 
-        content_base64 = d.pop("content_base64")
+        content_base64 = _checks.string(d.pop("content_base64"))
 
         convert_document = cls(
             name=name,
             content_base64=content_base64,
         )
 
-        convert_document.additional_properties = d
+        additional_properties = {}
+        for prop_name, prop_dict in d.items():
+            additional = prop_dict
+
+            additional_properties[prop_name] = additional
+
+        convert_document.additional_properties = additional_properties
         return convert_document
 
     @property

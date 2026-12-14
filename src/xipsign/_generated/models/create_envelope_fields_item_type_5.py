@@ -12,6 +12,7 @@ from typing import (
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ... import _checks
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="CreateEnvelopeFieldsItemType5")
@@ -83,26 +84,31 @@ class CreateEnvelopeFieldsItemType5:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
+        d = dict(_checks.mapping(src_dict))
         kind = cast(Literal["checkbox"], d.pop("kind"))
         if kind != "checkbox":
             raise ValueError(f"kind must match const 'checkbox', got '{kind}'")
 
-        recipient = d.pop("recipient")
+        recipient = _checks.integer(d.pop("recipient"))
 
-        document = d.pop("document")
+        document = _checks.integer(d.pop("document"))
 
-        page = d.pop("page")
+        page = _checks.integer(d.pop("page"))
 
-        x = d.pop("x")
+        x = _checks.integer(d.pop("x"))
 
-        y = d.pop("y")
+        y = _checks.integer(d.pop("y"))
 
-        width = d.pop("width")
+        width = _checks.integer(d.pop("width"))
 
-        height = d.pop("height")
+        height = _checks.integer(d.pop("height"))
 
-        value = d.pop("value", UNSET)
+        _value = d.pop("value", UNSET)
+        value: bool | Unset
+        if isinstance(_value, Unset):
+            value = UNSET
+        else:
+            value = _checks.boolean(_value)
 
         create_envelope_fields_item_type_5 = cls(
             kind=kind,
@@ -116,7 +122,13 @@ class CreateEnvelopeFieldsItemType5:
             value=value,
         )
 
-        create_envelope_fields_item_type_5.additional_properties = d
+        additional_properties = {}
+        for prop_name, prop_dict in d.items():
+            additional = prop_dict
+
+            additional_properties[prop_name] = additional
+
+        create_envelope_fields_item_type_5.additional_properties = additional_properties
         return create_envelope_fields_item_type_5
 
     @property

@@ -6,6 +6,8 @@ from typing import Any, Self, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ... import _checks
+
 T = TypeVar("T", bound="CreateSigningSession")
 
 
@@ -39,17 +41,23 @@ class CreateSigningSession:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        recipient_id = d.pop("recipient_id")
+        d = dict(_checks.mapping(src_dict))
+        recipient_id = _checks.string(d.pop("recipient_id"))
 
-        origin = d.pop("origin")
+        origin = _checks.string(d.pop("origin"))
 
         create_signing_session = cls(
             recipient_id=recipient_id,
             origin=origin,
         )
 
-        create_signing_session.additional_properties = d
+        additional_properties = {}
+        for prop_name, prop_dict in d.items():
+            additional = prop_dict
+
+            additional_properties[prop_name] = additional
+
+        create_signing_session.additional_properties = additional_properties
         return create_signing_session
 
     @property

@@ -3,11 +3,14 @@ XipSign's API: one method for each operation its document names, each named by i
 in snake case. Each request carries your key and the version of the API this SDK was generated
 from, `API_VERSION`. A method answers the generated `Response`: its `status_code`, its `content`,
 its `headers` and `parsed`, which is the answer where the call went through and the API's `Error`
-where it didn't.
+where it didn't. An answer that isn't the API's raises `UnreadableAnswerError`.
 """
 
+import ipaddress
+import json
 import re
-from typing import Self, TypeGuard
+from collections.abc import Callable
+from typing import Any, NoReturn, Self, TypeGuard, TypeVar
 
 import httpx2
 
@@ -40,9 +43,38 @@ from ._generated.models import (
 )
 from ._generated.types import Response
 from .config import REQUEST_TIMEOUT_SECONDS
-from .messages import API_KEY_MISSING
+from .messages import ANSWER_UNREADABLE, API_KEY_MISSING, BASE_URL_NOT_HTTPS
 
 _HEADER_TEXT = re.compile(r"[\x20-\x7e]+")
+
+_LOOPBACK_IPV6 = ipaddress.IPv6Address("::1")
+
+_UNREAD = (ValueError, TypeError, LookupError, AttributeError, RecursionError)
+"""What reading an answer raises where it isn't the API's: the generated client's own errors."""
+
+T = TypeVar("T")
+
+
+class UnreadableAnswerError(Exception):
+    """
+    What a method raises where the answer isn't the API's, such as a gateway's page or an empty
+    body: one message, with the answer's status, headers and body.
+    """
+
+    status_code: int
+    """The answer's HTTP status."""
+
+    headers: httpx2.Headers
+    """The answer's headers."""
+
+    content: bytes
+    """The answer's body, as it came."""
+
+    def __init__(self, status_code: int, headers: httpx2.Headers, content: bytes) -> None:
+        super().__init__(ANSWER_UNREADABLE)
+        self.status_code = status_code
+        self.headers = headers
+        self.content = content
 
 
 class _RedactedClient(AuthenticatedClient):
@@ -61,23 +93,81 @@ def _sendable(api_key: object) -> TypeGuard[str]:
     )
 
 
+def _on_this_machine(host: str) -> bool:
+    """Whether `host` is this machine: `localhost`, an address in 127.0.0.0/8, or `::1`."""
+    if host == "localhost":
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return address == _LOOPBACK_IPV6 or (address.version == 4 and address.is_loopback)
+
+
+def _scheme_of(base_url: object) -> str:
+    """
+    The scheme of `base_url`, where a key may be sent to it: https, or http on this machine, read
+    by the parser that sends each request. Anything else is refused with the one message.
+    """
+    if isinstance(base_url, str):
+        try:
+            url = httpx2.URL(base_url)
+        except httpx2.InvalidURL:
+            pass
+        else:
+            if url.host and (
+                url.scheme == "https" or (url.scheme == "http" and _on_this_machine(url.host))
+            ):
+                return url.scheme
+    raise ValueError(BASE_URL_NOT_HTTPS)
+
+
 def _client_of(
     api_key: object,
     base_url: str,
     timeout: float | httpx2.Timeout | None,
     transport: httpx2.BaseTransport | httpx2.AsyncBaseTransport | None,
 ) -> _RedactedClient:
-    """The generated client for `api_key`, or the one message that says a key is needed."""
+    """The generated client for `api_key`, or the one message that says what is missing."""
     if not _sendable(api_key):
         # What the runtime says about a key it can't send quotes it, so it goes no further.
         raise TypeError(API_KEY_MISSING)
+    httpx_args: dict[str, Any] = {} if transport is None else {"transport": transport}
+    if _scheme_of(base_url) == "http":
+        # Over http, a proxy would read the key in the clear, so none is taken from the
+        # environment or the system, as httpx2 takes them where trust_env is on.
+        httpx_args["trust_env"] = False
     return _RedactedClient(
         base_url=base_url,
         token=api_key,
         headers={"Xip-Version": API_VERSION},
         timeout=None if timeout is None else httpx2.Timeout(timeout),
-        httpx_args={} if transport is None else {"transport": transport},
+        httpx_args=httpx_args,
     )
+
+
+def _not_json(constant: str) -> NoReturn:
+    """Refuses `NaN`, `Infinity` and `-Infinity`, which `json` reads and JSON doesn't hold."""
+    raise ValueError
+
+
+def _answer(
+    build: Callable[..., Response[T]], client: AuthenticatedClient, response: httpx2.Response
+) -> Response[T]:
+    """
+    `response` as the generated `build` reads it, where it is the API's: one JSON value, of the
+    shape the document gives its status, each member of its JSON type. Anything else, such as a
+    gateway's page, an empty body or JSON of another shape, raises `UnreadableAnswerError`.
+    """
+    answered: Response[T] | None
+    try:
+        json.loads(response.content, parse_constant=_not_json)
+        answered = build(client=client, response=response)
+    except _UNREAD:
+        answered = None
+    if answered is None or answered.parsed is None:
+        raise UnreadableAnswerError(response.status_code, response.headers, response.content)
+    return answered
 
 
 class XipSign:
@@ -101,6 +191,7 @@ class XipSign:
         """
         `api_key` is your API key, made in the developer console: keep it on your server.
         `base_url` is where the API answers: `https://api.xipsign.com` unless you name another.
+        Your key is sent to that address alone, over https, or over http on localhost.
         `timeout` is how long a request may wait, in seconds, at each step: the default in
         `xipsign.config` unless you name another, or `None` for no limit.
         `transport` is what each request is sent through: `httpx2`'s own unless you give one.
@@ -121,52 +212,65 @@ class XipSign:
         """Closes the connections the client holds."""
         self._client.get_httpx_client().close()
 
+    def _call(self, build: Callable[..., Response[T]], request: dict[str, Any]) -> Response[T]:
+        """Sends `request` and reads its answer by the generated `build`."""
+        return _answer(build, self._client, self._client.get_httpx_client().request(**request))
+
     def create_envelope(
         self, *, idempotency_key: str, body: CreateEnvelope
     ) -> Response[EnvelopeCreated | Error]:
         """Create an envelope."""
-        return create_envelope.sync_detailed(
-            client=self._client, idempotency_key=idempotency_key, body=body
+        return self._call(
+            create_envelope._build_response,
+            create_envelope._get_kwargs(idempotency_key=idempotency_key, body=body),
         )
 
     def get_envelope(self, id: str) -> Response[Envelope | Error]:
         """Retrieve an envelope."""
-        return get_envelope.sync_detailed(id, client=self._client)
+        return self._call(get_envelope._build_response, get_envelope._get_kwargs(id))
 
     def get_sealed_copy(self, id: str) -> Response[SealedCopyDownload | Error]:
         """Retrieve an envelope's sealed copy."""
-        return get_sealed_copy.sync_detailed(id, client=self._client)
+        return self._call(get_sealed_copy._build_response, get_sealed_copy._get_kwargs(id))
 
     def void_envelope(self, id: str, *, idempotency_key: str) -> Response[EnvelopeVoided | Error]:
         """Void an envelope."""
-        return void_envelope.sync_detailed(id, client=self._client, idempotency_key=idempotency_key)
+        return self._call(
+            void_envelope._build_response,
+            void_envelope._get_kwargs(id, idempotency_key=idempotency_key),
+        )
 
     def convert_document(self, *, body: ConvertDocument) -> Response[ConvertedDocument | Error]:
         """Convert a document to a PDF."""
-        return convert_document.sync_detailed(client=self._client, body=body)
+        return self._call(convert_document._build_response, convert_document._get_kwargs(body=body))
 
     def create_signing_session(
         self, id: str, *, idempotency_key: str, body: CreateSigningSession
     ) -> Response[SigningSession | Error]:
         """Create a signing session."""
-        return create_signing_session.sync_detailed(
-            id, client=self._client, idempotency_key=idempotency_key, body=body
+        return self._call(
+            create_signing_session._build_response,
+            create_signing_session._get_kwargs(id, idempotency_key=idempotency_key, body=body),
         )
 
     def create_envelope_from_template(
         self, id: str, *, idempotency_key: str, body: CreateEnvelopeFromTemplate
     ) -> Response[EnvelopeCreated | Error]:
         """Create an envelope from a template."""
-        return create_envelope_from_template.sync_detailed(
-            id, client=self._client, idempotency_key=idempotency_key, body=body
+        return self._call(
+            create_envelope_from_template._build_response,
+            create_envelope_from_template._get_kwargs(
+                id, idempotency_key=idempotency_key, body=body
+            ),
         )
 
     def create_draft(
         self, *, idempotency_key: str, body: CreateDraft
     ) -> Response[DraftCreated | Error]:
         """Create a draft."""
-        return create_draft.sync_detailed(
-            client=self._client, idempotency_key=idempotency_key, body=body
+        return self._call(
+            create_draft._build_response,
+            create_draft._get_kwargs(idempotency_key=idempotency_key, body=body),
         )
 
 
@@ -191,6 +295,7 @@ class AsyncXipSign:
         """
         `api_key` is your API key, made in the developer console: keep it on your server.
         `base_url` is where the API answers: `https://api.xipsign.com` unless you name another.
+        Your key is sent to that address alone, over https, or over http on localhost.
         `timeout` is how long a request may wait, in seconds, at each step: the default in
         `xipsign.config` unless you name another, or `None` for no limit.
         `transport` is what each request is sent through: `httpx2`'s own unless you give one.
@@ -211,56 +316,72 @@ class AsyncXipSign:
         """Closes the connections the client holds."""
         await self._client.get_async_httpx_client().aclose()
 
+    async def _call(
+        self, build: Callable[..., Response[T]], request: dict[str, Any]
+    ) -> Response[T]:
+        """Sends `request` and reads its answer by the generated `build`."""
+        response = await self._client.get_async_httpx_client().request(**request)
+        return _answer(build, self._client, response)
+
     async def create_envelope(
         self, *, idempotency_key: str, body: CreateEnvelope
     ) -> Response[EnvelopeCreated | Error]:
         """Create an envelope."""
-        return await create_envelope.asyncio_detailed(
-            client=self._client, idempotency_key=idempotency_key, body=body
+        return await self._call(
+            create_envelope._build_response,
+            create_envelope._get_kwargs(idempotency_key=idempotency_key, body=body),
         )
 
     async def get_envelope(self, id: str) -> Response[Envelope | Error]:
         """Retrieve an envelope."""
-        return await get_envelope.asyncio_detailed(id, client=self._client)
+        return await self._call(get_envelope._build_response, get_envelope._get_kwargs(id))
 
     async def get_sealed_copy(self, id: str) -> Response[SealedCopyDownload | Error]:
         """Retrieve an envelope's sealed copy."""
-        return await get_sealed_copy.asyncio_detailed(id, client=self._client)
+        return await self._call(get_sealed_copy._build_response, get_sealed_copy._get_kwargs(id))
 
     async def void_envelope(
         self, id: str, *, idempotency_key: str
     ) -> Response[EnvelopeVoided | Error]:
         """Void an envelope."""
-        return await void_envelope.asyncio_detailed(
-            id, client=self._client, idempotency_key=idempotency_key
+        return await self._call(
+            void_envelope._build_response,
+            void_envelope._get_kwargs(id, idempotency_key=idempotency_key),
         )
 
     async def convert_document(
         self, *, body: ConvertDocument
     ) -> Response[ConvertedDocument | Error]:
         """Convert a document to a PDF."""
-        return await convert_document.asyncio_detailed(client=self._client, body=body)
+        return await self._call(
+            convert_document._build_response, convert_document._get_kwargs(body=body)
+        )
 
     async def create_signing_session(
         self, id: str, *, idempotency_key: str, body: CreateSigningSession
     ) -> Response[SigningSession | Error]:
         """Create a signing session."""
-        return await create_signing_session.asyncio_detailed(
-            id, client=self._client, idempotency_key=idempotency_key, body=body
+        return await self._call(
+            create_signing_session._build_response,
+            create_signing_session._get_kwargs(id, idempotency_key=idempotency_key, body=body),
         )
 
     async def create_envelope_from_template(
         self, id: str, *, idempotency_key: str, body: CreateEnvelopeFromTemplate
     ) -> Response[EnvelopeCreated | Error]:
         """Create an envelope from a template."""
-        return await create_envelope_from_template.asyncio_detailed(
-            id, client=self._client, idempotency_key=idempotency_key, body=body
+        return await self._call(
+            create_envelope_from_template._build_response,
+            create_envelope_from_template._get_kwargs(
+                id, idempotency_key=idempotency_key, body=body
+            ),
         )
 
     async def create_draft(
         self, *, idempotency_key: str, body: CreateDraft
     ) -> Response[DraftCreated | Error]:
         """Create a draft."""
-        return await create_draft.asyncio_detailed(
-            client=self._client, idempotency_key=idempotency_key, body=body
+        return await self._call(
+            create_draft._build_response,
+            create_draft._get_kwargs(idempotency_key=idempotency_key, body=body),
         )

@@ -5,6 +5,8 @@ from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
+
 T = TypeVar("T", bound="CreateEnvelopeFromTemplateRecipientsItem")
 
 
@@ -37,10 +39,10 @@ class CreateEnvelopeFromTemplateRecipientsItem:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        name = d.pop("name")
+        d = dict(_checks.mapping(src_dict))
+        name = _checks.string(d.pop("name"))
 
-        email = d.pop("email")
+        email = _checks.string(d.pop("email"))
 
         create_envelope_from_template_recipients_item = cls(
             name=name,

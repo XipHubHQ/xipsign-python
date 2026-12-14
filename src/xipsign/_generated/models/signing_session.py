@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, Self, TypeVar, cast
+from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
+
+from ... import _checks
 
 T = TypeVar("T", bound="SigningSession")
 
@@ -59,19 +61,31 @@ class SigningSession:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        id = d.pop("id")
+        d = dict(_checks.mapping(src_dict))
+        id = _checks.string(d.pop("id"))
 
-        envelope_id = d.pop("envelope_id")
+        envelope_id = _checks.string(d.pop("envelope_id"))
 
-        recipient_id = d.pop("recipient_id")
+        recipient_id = _checks.string(d.pop("recipient_id"))
 
-        origin = d.pop("origin")
+        origin = _checks.string(d.pop("origin"))
 
         def _parse_embed_url(data: object) -> None | str:
             if data is None:
                 return data
-            return cast(None | str, data)
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                embed_url_type_0 = _checks.string(data)
+
+                return embed_url_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not (data is None):
+                raise TypeError()
+            embed_url_type_1 = _checks.null(data)
+
+            return embed_url_type_1
 
         embed_url = _parse_embed_url(d.pop("embed_url"))
 

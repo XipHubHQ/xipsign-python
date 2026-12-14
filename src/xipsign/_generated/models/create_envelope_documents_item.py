@@ -12,6 +12,8 @@ from typing import (
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ... import _checks
+
 T = TypeVar("T", bound="CreateEnvelopeDocumentsItem")
 
 
@@ -50,8 +52,8 @@ class CreateEnvelopeDocumentsItem:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        name = d.pop("name")
+        d = dict(_checks.mapping(src_dict))
+        name = _checks.string(d.pop("name"))
 
         content_type = cast(Literal["application/pdf"], d.pop("content_type"))
         if content_type != "application/pdf":
@@ -59,7 +61,7 @@ class CreateEnvelopeDocumentsItem:
                 f"content_type must match const 'application/pdf', got '{content_type}'"
             )
 
-        content_base64 = d.pop("content_base64")
+        content_base64 = _checks.string(d.pop("content_base64"))
 
         create_envelope_documents_item = cls(
             name=name,
@@ -67,7 +69,13 @@ class CreateEnvelopeDocumentsItem:
             content_base64=content_base64,
         )
 
-        create_envelope_documents_item.additional_properties = d
+        additional_properties = {}
+        for prop_name, prop_dict in d.items():
+            additional = prop_dict
+
+            additional_properties[prop_name] = additional
+
+        create_envelope_documents_item.additional_properties = additional_properties
         return create_envelope_documents_item
 
     @property

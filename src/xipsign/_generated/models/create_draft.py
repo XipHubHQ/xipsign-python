@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, Self, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ... import _checks
+
 if TYPE_CHECKING:
     from ..models.create_draft_documents_item import CreateDraftDocumentsItem
 
@@ -48,11 +50,11 @@ class CreateDraft:
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.create_draft_documents_item import CreateDraftDocumentsItem
 
-        d = dict(src_dict)
-        sender_email = d.pop("sender_email")
+        d = dict(_checks.mapping(src_dict))
+        sender_email = _checks.string(d.pop("sender_email"))
 
         documents = []
-        _documents = d.pop("documents")
+        _documents = _checks.array(d.pop("documents"))
         for documents_item_data in _documents:
             documents_item = CreateDraftDocumentsItem.from_dict(documents_item_data)
 
@@ -63,7 +65,13 @@ class CreateDraft:
             documents=documents,
         )
 
-        create_draft.additional_properties = d
+        additional_properties = {}
+        for prop_name, prop_dict in d.items():
+            additional = prop_dict
+
+            additional_properties[prop_name] = additional
+
+        create_draft.additional_properties = additional_properties
         return create_draft
 
     @property

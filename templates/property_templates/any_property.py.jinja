@@ -1,0 +1,37 @@
+{#-
+A copy of openapi-python-client 0.30.0's templates/property_templates/any_property.py.jinja, under
+its MIT license (THIRD-PARTY-NOTICES.md), with construct and check_type_for_construct added, so that
+a member of the type string or null is read only where the answer holds it as that JSON type, by the
+SDK's own checks in src/xipsign/_checks.py, and a member of any type as it is (XIPSIGN-390).
+-#}
+{% macro construct_function(property, source) %}
+{% set kind = property.get_base_type_string() %}
+{% if kind == PythonCode("str") %}
+_checks.string({{ source }})
+{% elif kind == PythonCode("None") %}
+_checks.null({{ source }})
+{% else %}
+{{ source }}
+{% endif %}
+{% endmacro %}
+
+{% from "property_templates/property_macros.py.jinja" import construct_template %}
+
+{% macro construct(property, source) %}
+{{ construct_template(construct_function, property, source) }}
+{% endmacro %}
+
+{% macro check_type_for_construct(property, source) %}
+{%- set kind = property.get_base_type_string() -%}
+{%- if kind == PythonCode("str") -%}
+isinstance({{ source }}, str)
+{%- elif kind == PythonCode("None") -%}
+({{ source }} is None)
+{%- else -%}
+True
+{%- endif -%}
+{% endmacro %}
+
+{% macro multipart(property, source, name) %}
+files.append(({{ name }}, (None, str({{source}}).encode(), "text/plain")))
+{% endmacro %}

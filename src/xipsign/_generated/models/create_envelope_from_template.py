@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 
+from ... import _checks
+
 if TYPE_CHECKING:
     from ..models.create_envelope_from_template_recipients_item import (
         CreateEnvelopeFromTemplateRecipientsItem,
@@ -56,11 +58,11 @@ class CreateEnvelopeFromTemplate:
             CreateEnvelopeFromTemplateRecipientsItem,
         )
 
-        d = dict(src_dict)
-        title = d.pop("title")
+        d = dict(_checks.mapping(src_dict))
+        title = _checks.string(d.pop("title"))
 
         recipients = []
-        _recipients = d.pop("recipients")
+        _recipients = _checks.array(d.pop("recipients"))
         for recipients_item_data in _recipients:
             recipients_item = CreateEnvelopeFromTemplateRecipientsItem.from_dict(
                 recipients_item_data

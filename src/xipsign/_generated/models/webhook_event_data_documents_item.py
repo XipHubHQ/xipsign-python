@@ -11,6 +11,8 @@ from typing import (
 
 from attrs import define as _attrs_define
 
+from ... import _checks
+
 T = TypeVar("T", bound="WebhookEventDataDocumentsItem")
 
 
@@ -58,10 +60,10 @@ class WebhookEventDataDocumentsItem:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        d = dict(src_dict)
-        id = d.pop("id")
+        d = dict(_checks.mapping(src_dict))
+        id = _checks.string(d.pop("id"))
 
-        name = d.pop("name")
+        name = _checks.string(d.pop("name"))
 
         content_type = cast(Literal["application/pdf"], d.pop("content_type"))
         if content_type != "application/pdf":
@@ -69,9 +71,9 @@ class WebhookEventDataDocumentsItem:
                 f"content_type must match const 'application/pdf', got '{content_type}'"
             )
 
-        size_bytes = d.pop("size_bytes")
+        size_bytes = _checks.integer(d.pop("size_bytes"))
 
-        sha256 = d.pop("sha256")
+        sha256 = _checks.string(d.pop("sha256"))
 
         webhook_event_data_documents_item = cls(
             id=id,

@@ -16,10 +16,10 @@ from typing import Any, cast
 import httpx2
 import pytest
 
-from xipsign import API_VERSION, AsyncXipSign, XipSign, models
+from xipsign import API_VERSION, AsyncXipSign, UnreadableAnswerError, XipSign, models
 from xipsign._document import BASE_URL
 from xipsign.config import REQUEST_TIMEOUT_SECONDS
-from xipsign.messages import API_KEY_MISSING
+from xipsign.messages import ANSWER_UNREADABLE, API_KEY_MISSING, BASE_URL_NOT_HTTPS
 
 DOCUMENT = json.loads((Path(__file__).parent.parent / "openapi.json").read_text())
 
@@ -41,6 +41,9 @@ CLIENTS: list[type[XipSign] | type[AsyncXipSign]] = [XipSign, AsyncXipSign]
 UNAUTHORIZED = {"error": {"code": "unauthorized", "message": "Use a key.", "request_id": "req_1"}}
 NOT_FOUND = {"error": {"code": "not_found", "message": "No envelope.", "request_id": "req_2"}}
 
+PROXY = "http://proxy.lender.example:3128"
+"""A proxy the environment names, made for the spec."""
+
 
 def snake(operation_id: str) -> str:
     """An operation id in snake case, as a method names it."""
@@ -50,18 +53,34 @@ def snake(operation_id: str) -> str:
 class Server:
     """A stand-in for the API: it keeps each request it is sent and answers each the same."""
 
-    def __init__(self, status: int, body: object) -> None:
+    def __init__(self, status: int, body: object, headers: dict[str, str] | None = None) -> None:
         self.status = status
         self.body = body
+        self.headers = headers or {}
         self.requests: list[httpx2.Request] = []
+
+    def answer(self) -> httpx2.Response:
+        """The answer each request gets: the body as JSON, with the headers."""
+        return httpx2.Response(self.status, json=self.body, headers=self.headers)
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
-        return httpx2.Response(self.status, json=self.body)
+        return self.answer()
 
     def transport(self) -> httpx2.MockTransport:
         """The transport a client sends through to reach this server."""
         return httpx2.MockTransport(self)
+
+
+class Gateway(Server):
+    """A stand-in for what can answer in the API's place, such as a gateway: the same bytes."""
+
+    def __init__(self, status: int, content: bytes, headers: dict[str, str]) -> None:
+        super().__init__(status, None, headers)
+        self.content = content
+
+    def answer(self) -> httpx2.Response:
+        return httpx2.Response(self.status, content=self.content, headers=self.headers)
 
 
 async def awaited(awaitable: Any) -> Any:
@@ -100,6 +119,59 @@ def success_of(operation: dict[str, Any]) -> tuple[int, Any, Any]:
     status, answer = next((s, a) for s, a in operation["responses"].items() if s.startswith("2"))
     content = answer["content"]["application/json"]
     return int(status), model_of(content["schema"]["$ref"]), content["example"]
+
+
+def proxied(client_class: type[XipSign] | type[AsyncXipSign], base_url: str) -> tuple[bool, bool]:
+    """
+    For a client of `base_url`: whether it reads the environment's settings, and whether a request
+    to `base_url` goes through a proxy rather than straight to it.
+    """
+    if client_class is XipSign:
+        with XipSign(api_key=KEY, base_url=base_url) as client:
+            held = client._client.get_httpx_client()
+            through = held._transport_for_url(httpx2.URL(base_url)) is not held._transport
+            return held.trust_env, through
+
+    async def inspected() -> tuple[bool, bool]:
+        async with AsyncXipSign(api_key=KEY, base_url=base_url) as client:
+            held = client._client.get_async_httpx_client()
+            through = held._transport_for_url(httpx2.URL(base_url)) is not held._transport
+            return held.trust_env, through
+
+    return asyncio.run(inspected())
+
+
+ENVELOPE = success_of(OPERATIONS["getEnvelope"][2])[2]
+"""The document's own example of an envelope."""
+
+LOOK_ALIKE = {"error": {"code": 1, "message": True, "request_id": 5}}
+"""A refusal of the API's shape whose members aren't strings, which no refusal of the API's is."""
+
+UNREADABLE = [
+    pytest.param(503, b"<html><body>Service Unavailable</body></html>", id="a gateway's page, 503"),
+    pytest.param(
+        500, b"<html><body>Internal Server Error</body></html>", id="a gateway's page, 500"
+    ),
+    pytest.param(200, b"", id="an empty body"),
+    pytest.param(404, f"{json.dumps(NOT_FOUND)},{json.dumps(NOT_FOUND)}".encode(), id="two values"),
+    pytest.param(503, json.dumps({"message": "Service Unavailable"}).encode(), id="another shape"),
+    pytest.param(404, json.dumps([NOT_FOUND]).encode(), id="an array"),
+    pytest.param(200, b"null", id="null"),
+    pytest.param(200, json.dumps({**ENVELOPE, "title": 5}).encode(), id="a member of another type"),
+    pytest.param(404, json.dumps(LOOK_ALIKE).encode(), id="the look-alike"),
+    pytest.param(
+        404,
+        json.dumps({"error": {**NOT_FOUND["error"], "message": True}}).encode(),
+        id="a look-alike with the API's code",
+    ),
+    pytest.param(
+        404, json.dumps(NOT_FOUND).encode()[:-1] + b', "wait": NaN}', id="NaN, which isn't JSON"
+    ),
+    pytest.param(418, json.dumps(NOT_FOUND).encode(), id="a status the document doesn't name"),
+    pytest.param(599, json.dumps(NOT_FOUND).encode(), id="a status HTTP doesn't name"),
+    pytest.param(302, b"", id="a redirect"),
+]
+"""Answers that aren't the API's: a status, and its body as it comes."""
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)
@@ -165,6 +237,46 @@ def test_answers_a_refusal_as_the_apis_error(
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)
+@pytest.mark.parametrize(
+    ("status", "code"), [(429, "rate_limit_exceeded"), (503, "service_unavailable")]
+)
+def test_keeps_the_headers_of_the_apis_own_refusal_retry_after_among_them(
+    client_class: type[XipSign] | type[AsyncXipSign], status: int, code: str
+) -> None:
+    refusal = {
+        "error": {"code": code, "message": "Try again in 30 seconds.", "request_id": "req_3"}
+    }
+    server = Server(status, refusal, {"retry-after": "30"})
+    client = client_class(api_key=KEY, transport=server.transport())
+
+    response = called(client, "getEnvelope", ENVELOPE_ID)
+
+    assert response.status_code == status
+    assert isinstance(response.parsed, models.Error)
+    assert response.parsed.error.code == code
+    assert response.headers["retry-after"] == "30"
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+@pytest.mark.parametrize(("status", "content"), UNREADABLE)
+def test_raises_with_the_status_headers_and_body_where_the_answer_is_not_the_apis(
+    client_class: type[XipSign] | type[AsyncXipSign], status: int, content: bytes
+) -> None:
+    headers = {"content-type": "text/html", "retry-after": "30"}
+    client = client_class(api_key=KEY, transport=Gateway(status, content, headers).transport())
+
+    with pytest.raises(UnreadableAnswerError) as raised:
+        called(client, "getEnvelope", ENVELOPE_ID)
+
+    assert str(raised.value) == ANSWER_UNREADABLE
+    assert raised.value.status_code == status
+    assert raised.value.headers["retry-after"] == "30"
+    assert raised.value.content == content
+    assert raised.value.__cause__ is None
+    assert raised.value.__context__ is None
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
 def test_sends_to_the_base_url_it_is_given_with_the_key_of_its_own_client(
     client_class: type[XipSign] | type[AsyncXipSign],
 ) -> None:
@@ -182,6 +294,85 @@ def test_sends_to_the_base_url_it_is_given_with_the_key_of_its_own_client(
     assert first.requests[0].headers["authorization"] == f"Bearer {KEY}"
     assert second.requests[0].url.host == httpx2.URL(BASE_URL).host
     assert second.requests[0].headers["authorization"] == f"Bearer {other_key}"
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+@pytest.mark.parametrize(
+    ("base_url", "host"),
+    [
+        ("https://api.lender.example", "api.lender.example"),
+        ("http://localhost:8080", "localhost"),
+        ("http://127.0.0.1:8080", "127.0.0.1"),
+        ("http://127.9.9.9", "127.9.9.9"),
+        ("http://[::1]:8080", "::1"),
+    ],
+)
+def test_sends_its_key_over_https_or_over_http_on_this_machine(
+    client_class: type[XipSign] | type[AsyncXipSign], base_url: str, host: str
+) -> None:
+    server = Server(404, NOT_FOUND)
+    client = client_class(api_key=KEY, base_url=base_url, transport=server.transport())
+
+    called(client, "getEnvelope", ENVELOPE_ID)
+
+    [request] = server.requests
+    assert request.url.host == host
+    assert request.headers["authorization"] == f"Bearer {KEY}"
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "http://api.lender.example",
+        "http://localhost.lender.example",
+        "http://localhost@api.lender.example",
+        "http://127.1",
+        "http://0.0.0.0",
+        "http://[::ffff:127.0.0.1]",
+        "ftp://localhost",
+        "https://",
+        "api.lender.example",
+        "",
+        "http://[::1",
+        None,
+    ],
+)
+def test_refuses_a_base_url_that_is_neither_https_nor_http_on_this_machine(
+    client_class: type[XipSign] | type[AsyncXipSign], base_url: object
+) -> None:
+    with pytest.raises(ValueError) as raised:
+        client_class(api_key=KEY, base_url=cast(Any, base_url))
+
+    assert str(raised.value) == BASE_URL_NOT_HTTPS
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+@pytest.mark.parametrize(
+    ("base_url", "through_a_proxy"),
+    [
+        ("http://localhost:8080", False),
+        ("http://127.0.0.1:8080", False),
+        ("http://[::1]:8080", False),
+        ("https://api.lender.example", True),
+    ],
+)
+def test_sends_over_http_through_no_proxy_the_environment_names(
+    client_class: type[XipSign] | type[AsyncXipSign],
+    base_url: str,
+    through_a_proxy: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for scheme in ("http", "https", "all"):
+        monkeypatch.setenv(f"{scheme}_proxy", PROXY)
+        monkeypatch.setenv(f"{scheme.upper()}_PROXY", PROXY)
+    monkeypatch.delenv("no_proxy", raising=False)
+    monkeypatch.delenv("NO_PROXY", raising=False)
+
+    reads_the_environment, through = proxied(client_class, base_url)
+
+    assert reads_the_environment is through_a_proxy
+    assert through is through_a_proxy
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)
@@ -254,5 +445,25 @@ def test_shows_no_key_where_a_client_a_response_or_a_failure_is_printed(
         [f"{thing!s} {thing!r}" for thing in held] + traceback.format_exception(raised.value)
     )
 
+    assert KEY not in shown
+    assert KEY.removeprefix(KEY_PREFIX) not in shown
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_shows_no_key_where_an_answer_that_echoes_it_is_printed(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    def echo(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(502, content=request.headers["authorization"].encode())
+
+    client = client_class(api_key=KEY, transport=httpx2.MockTransport(echo))
+    with pytest.raises(UnreadableAnswerError) as raised:
+        called(client, "getEnvelope", ENVELOPE_ID)
+    shown = "\n".join(
+        [f"{raised.value!s} {raised.value!r} {raised.value.args}"]
+        + traceback.format_exception(raised.value)
+    )
+
+    assert KEY.encode() in raised.value.content
     assert KEY not in shown
     assert KEY.removeprefix(KEY_PREFIX) not in shown
