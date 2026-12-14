@@ -11,6 +11,7 @@ Make a key in the [developer console](https://developer.xipsign.com/console/keys
 import base64
 import os
 import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from xipsign import XipSign
@@ -34,7 +35,7 @@ response = xipsign.create_envelope(
             "recipients": [
                 {"name": "Jordan Reyes", "email": "jordan.reyes@example.com", "role": "signer"}
             ],
-            "expires_at": "2027-01-09T14:02:11.000Z",
+            "expires_at": (datetime.now(UTC) + timedelta(days=30)).isoformat(),
         }
     ),
 )
