@@ -3,6 +3,12 @@
 XipSign's API for Python, generated from its OpenAPI document, and a check that each webhook came
 from XipSign.
 
+## Install
+
+```sh
+pip install xipsign-sdk
+```
+
 ## Send a document
 
 Make a key in the [developer console](https://developer.xipsign.com/console/keys), then:
