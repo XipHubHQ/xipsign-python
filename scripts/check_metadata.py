@@ -1,6 +1,5 @@
 """
-Reads the metadata of the wheel and the source archive `uv build` made, as the lessons for a
-package's publish ask before the first one and again in the registry after: the package is XipSign's
+Reads the metadata of the wheel and the source archive `uv build` made: the package is XipSign's
 alone, its links are the repository's and the site's Contact page, it names no address to write to,
 and it holds the code and nothing else. Run it with the folder they were built into.
 """
