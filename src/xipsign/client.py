@@ -55,7 +55,7 @@ _HEADER_TEXT = re.compile(r"[\x20-\x7e]+")
 _LOOPBACK_IPV6 = ipaddress.IPv6Address("::1")
 
 _UNREAD = (ValueError, TypeError, LookupError, AttributeError, RecursionError)
-"""What reading an answer raises where it isn't the API's: the generated client's own errors."""
+"""What reading an answer raises where it isn't the API's, from `json` or the generated client."""
 
 T = TypeVar("T")
 
