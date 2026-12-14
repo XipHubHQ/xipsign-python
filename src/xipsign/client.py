@@ -23,6 +23,8 @@ from ._generated.api.default import (
     create_signing_session,
     get_envelope,
     get_sealed_copy,
+    list_envelopes,
+    search_envelopes,
     void_envelope,
 )
 from ._generated.client import AuthenticatedClient
@@ -36,12 +38,15 @@ from ._generated.models import (
     DraftCreated,
     Envelope,
     EnvelopeCreated,
+    EnvelopePage,
     EnvelopeVoided,
     Error,
+    ListEnvelopesState,
     SealedCopyDownload,
+    SearchEnvelopes,
     SigningSession,
 )
-from ._generated.types import Response
+from ._generated.types import UNSET, Response, Unset
 from .config import REQUEST_TIMEOUT_SECONDS
 from .messages import ANSWER_UNREADABLE, API_KEY_MISSING, BASE_URL_NOT_HTTPS
 
@@ -225,6 +230,26 @@ class XipSign:
             create_envelope._get_kwargs(idempotency_key=idempotency_key, body=body),
         )
 
+    def list_envelopes(
+        self,
+        *,
+        state: ListEnvelopesState | Unset = UNSET,
+        starting_after: str | Unset = UNSET,
+        ending_before: str | Unset = UNSET,
+        limit: int | Unset = 20,
+    ) -> Response[EnvelopePage | Error]:
+        """List envelopes."""
+        return self._call(
+            list_envelopes._build_response,
+            list_envelopes._get_kwargs(
+                state=state, starting_after=starting_after, ending_before=ending_before, limit=limit
+            ),
+        )
+
+    def search_envelopes(self, *, body: SearchEnvelopes) -> Response[EnvelopePage | Error]:
+        """Search envelopes."""
+        return self._call(search_envelopes._build_response, search_envelopes._get_kwargs(body=body))
+
     def get_envelope(self, id: str) -> Response[Envelope | Error]:
         """Retrieve an envelope."""
         return self._call(get_envelope._build_response, get_envelope._get_kwargs(id))
@@ -330,6 +355,28 @@ class AsyncXipSign:
         return await self._call(
             create_envelope._build_response,
             create_envelope._get_kwargs(idempotency_key=idempotency_key, body=body),
+        )
+
+    async def list_envelopes(
+        self,
+        *,
+        state: ListEnvelopesState | Unset = UNSET,
+        starting_after: str | Unset = UNSET,
+        ending_before: str | Unset = UNSET,
+        limit: int | Unset = 20,
+    ) -> Response[EnvelopePage | Error]:
+        """List envelopes."""
+        return await self._call(
+            list_envelopes._build_response,
+            list_envelopes._get_kwargs(
+                state=state, starting_after=starting_after, ending_before=ending_before, limit=limit
+            ),
+        )
+
+    async def search_envelopes(self, *, body: SearchEnvelopes) -> Response[EnvelopePage | Error]:
+        """Search envelopes."""
+        return await self._call(
+            search_envelopes._build_response, search_envelopes._get_kwargs(body=body)
         )
 
     async def get_envelope(self, id: str) -> Response[Envelope | Error]:

@@ -36,6 +36,10 @@ from .envelope_created_recipients_item_role import EnvelopeCreatedRecipientsItem
 from .envelope_created_routing import EnvelopeCreatedRouting
 from .envelope_created_status import EnvelopeCreatedStatus
 from .envelope_documents_item import EnvelopeDocumentsItem
+from .envelope_page import EnvelopePage
+from .envelope_page_data_item import EnvelopePageDataItem
+from .envelope_page_data_item_state import EnvelopePageDataItemState
+from .envelope_page_data_item_status import EnvelopePageDataItemStatus
 from .envelope_recipients_item import EnvelopeRecipientsItem
 from .envelope_recipients_item_role import EnvelopeRecipientsItemRole
 from .envelope_recipients_item_status import EnvelopeRecipientsItemStatus
@@ -50,7 +54,12 @@ from .error_error import ErrorError
 from .error_error_code import ErrorErrorCode
 from .get_envelope_xip_version import GetEnvelopeXipVersion
 from .get_sealed_copy_xip_version import GetSealedCopyXipVersion
+from .list_envelopes_state import ListEnvelopesState
+from .list_envelopes_xip_version import ListEnvelopesXipVersion
 from .sealed_copy_download import SealedCopyDownload
+from .search_envelopes import SearchEnvelopes
+from .search_envelopes_state import SearchEnvelopesState
+from .search_envelopes_xip_version import SearchEnvelopesXipVersion
 from .signing_session import SigningSession
 from .void_envelope_xip_version import VoidEnvelopeXipVersion
 from .webhook_event import WebhookEvent
@@ -104,6 +113,10 @@ __all__ = (
     "EnvelopeCreatedRouting",
     "EnvelopeCreatedStatus",
     "EnvelopeDocumentsItem",
+    "EnvelopePage",
+    "EnvelopePageDataItem",
+    "EnvelopePageDataItemState",
+    "EnvelopePageDataItemStatus",
     "EnvelopeRecipientsItem",
     "EnvelopeRecipientsItemRole",
     "EnvelopeRecipientsItemStatus",
@@ -118,7 +131,12 @@ __all__ = (
     "ErrorErrorCode",
     "GetEnvelopeXipVersion",
     "GetSealedCopyXipVersion",
+    "ListEnvelopesState",
+    "ListEnvelopesXipVersion",
     "SealedCopyDownload",
+    "SearchEnvelopes",
+    "SearchEnvelopesState",
+    "SearchEnvelopesXipVersion",
     "SigningSession",
     "VoidEnvelopeXipVersion",
     "WebhookEvent",

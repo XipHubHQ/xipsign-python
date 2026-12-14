@@ -224,6 +224,32 @@ def test_sends_each_operation_as_the_document_names_it_and_answers_its_model(
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)
+def test_sends_a_lists_state_cursor_and_limit_as_its_query(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, _, page = success_of(OPERATIONS["listEnvelopes"][2])
+    server = Server(status, page)
+    client = client_class(api_key=KEY, transport=server.transport())
+
+    response = called(
+        client,
+        "listEnvelopes",
+        state=models.ListEnvelopesState(page["data"][0]["state"]),
+        ending_before=page["previous_cursor"],
+        limit=20,
+    )
+
+    [request] = server.requests
+    assert dict(request.url.params) == {
+        "state": page["data"][0]["state"],
+        "ending_before": page["previous_cursor"],
+        "limit": "20",
+    }
+    assert isinstance(response.parsed, models.EnvelopePage)
+    assert response.parsed.previous_cursor == page["previous_cursor"]
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
 def test_answers_a_refusal_as_the_apis_error(
     client_class: type[XipSign] | type[AsyncXipSign],
 ) -> None:

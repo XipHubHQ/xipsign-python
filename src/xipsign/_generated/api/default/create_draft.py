@@ -116,17 +116,17 @@ def sync_detailed(
 ) -> Response[DraftCreated | Error]:
     """Create a draft
 
-     Reads each document from its url once and keeps it: an https link on a host this deployment reads
-    documents from, answering 200 with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps
-    its own copy of the document, which the signer is shown and which is sealed: the envelope's
-    documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does
-    not take answers invalid_request, whose details give its place as document and a reason: unreadable,
-    signed, too_many_pages. Send the person to prepare_url, which opens the draft in the web app for
-    sender_email, signed in and a member of the key's org: the first time before expires_at, and for
-    that person alone after. The envelope they send has the draft's id and the key's mode, so
-    getEnvelope and getSealedCopy read it and the org's webhooks of that mode are told of it. A request
-    sent again within 24 hours with the same Idempotency-Key and body is answered with the first
-    response and its X-Request-Id, prepare_url null.
+     Reads each document from its url once and keeps it: an https link on a public host, answering 200
+    with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps its own copy of the document,
+    which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes
+    and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request,
+    whose details give its place as document and a reason: unreadable, signed, too_many_pages. Send the
+    person to prepare_url, which opens the draft in the web app for sender_email, signed in and a member
+    of the key's org: the first time before expires_at, and for that person alone after. The envelope
+    they send has the draft's id and the key's mode, so getEnvelope and getSealedCopy read it and the
+    org's webhooks of that mode are told of it. An org's drafts are limited: past the limit the answer
+    is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same
+    Idempotency-Key and body is answered with the first response and its X-Request-Id, prepare_url null.
 
     Args:
         idempotency_key (str):
@@ -163,17 +163,17 @@ def sync(
 ) -> DraftCreated | Error | None:
     """Create a draft
 
-     Reads each document from its url once and keeps it: an https link on a host this deployment reads
-    documents from, answering 200 with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps
-    its own copy of the document, which the signer is shown and which is sealed: the envelope's
-    documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does
-    not take answers invalid_request, whose details give its place as document and a reason: unreadable,
-    signed, too_many_pages. Send the person to prepare_url, which opens the draft in the web app for
-    sender_email, signed in and a member of the key's org: the first time before expires_at, and for
-    that person alone after. The envelope they send has the draft's id and the key's mode, so
-    getEnvelope and getSealedCopy read it and the org's webhooks of that mode are told of it. A request
-    sent again within 24 hours with the same Idempotency-Key and body is answered with the first
-    response and its X-Request-Id, prepare_url null.
+     Reads each document from its url once and keeps it: an https link on a public host, answering 200
+    with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps its own copy of the document,
+    which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes
+    and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request,
+    whose details give its place as document and a reason: unreadable, signed, too_many_pages. Send the
+    person to prepare_url, which opens the draft in the web app for sender_email, signed in and a member
+    of the key's org: the first time before expires_at, and for that person alone after. The envelope
+    they send has the draft's id and the key's mode, so getEnvelope and getSealedCopy read it and the
+    org's webhooks of that mode are told of it. An org's drafts are limited: past the limit the answer
+    is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same
+    Idempotency-Key and body is answered with the first response and its X-Request-Id, prepare_url null.
 
     Args:
         idempotency_key (str):
@@ -205,17 +205,17 @@ async def asyncio_detailed(
 ) -> Response[DraftCreated | Error]:
     """Create a draft
 
-     Reads each document from its url once and keeps it: an https link on a host this deployment reads
-    documents from, answering 200 with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps
-    its own copy of the document, which the signer is shown and which is sealed: the envelope's
-    documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does
-    not take answers invalid_request, whose details give its place as document and a reason: unreadable,
-    signed, too_many_pages. Send the person to prepare_url, which opens the draft in the web app for
-    sender_email, signed in and a member of the key's org: the first time before expires_at, and for
-    that person alone after. The envelope they send has the draft's id and the key's mode, so
-    getEnvelope and getSealedCopy read it and the org's webhooks of that mode are told of it. A request
-    sent again within 24 hours with the same Idempotency-Key and body is answered with the first
-    response and its X-Request-Id, prepare_url null.
+     Reads each document from its url once and keeps it: an https link on a public host, answering 200
+    with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps its own copy of the document,
+    which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes
+    and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request,
+    whose details give its place as document and a reason: unreadable, signed, too_many_pages. Send the
+    person to prepare_url, which opens the draft in the web app for sender_email, signed in and a member
+    of the key's org: the first time before expires_at, and for that person alone after. The envelope
+    they send has the draft's id and the key's mode, so getEnvelope and getSealedCopy read it and the
+    org's webhooks of that mode are told of it. An org's drafts are limited: past the limit the answer
+    is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same
+    Idempotency-Key and body is answered with the first response and its X-Request-Id, prepare_url null.
 
     Args:
         idempotency_key (str):
@@ -250,17 +250,17 @@ async def asyncio(
 ) -> DraftCreated | Error | None:
     """Create a draft
 
-     Reads each document from its url once and keeps it: an https link on a host this deployment reads
-    documents from, answering 200 with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps
-    its own copy of the document, which the signer is shown and which is sealed: the envelope's
-    documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does
-    not take answers invalid_request, whose details give its place as document and a reason: unreadable,
-    signed, too_many_pages. Send the person to prepare_url, which opens the draft in the web app for
-    sender_email, signed in and a member of the key's org: the first time before expires_at, and for
-    that person alone after. The envelope they send has the draft's id and the key's mode, so
-    getEnvelope and getSealedCopy read it and the org's webhooks of that mode are told of it. A request
-    sent again within 24 hours with the same Idempotency-Key and body is answered with the first
-    response and its X-Request-Id, prepare_url null.
+     Reads each document from its url once and keeps it: an https link on a public host, answering 200
+    with a PDF of at most 25 MiB whose SHA-256 is sha256. XipSign keeps its own copy of the document,
+    which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes
+    and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request,
+    whose details give its place as document and a reason: unreadable, signed, too_many_pages. Send the
+    person to prepare_url, which opens the draft in the web app for sender_email, signed in and a member
+    of the key's org: the first time before expires_at, and for that person alone after. The envelope
+    they send has the draft's id and the key's mode, so getEnvelope and getSealedCopy read it and the
+    org's webhooks of that mode are told of it. An org's drafts are limited: past the limit the answer
+    is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same
+    Idempotency-Key and body is answered with the first response and its X-Request-Id, prepare_url null.
 
     Args:
         idempotency_key (str):
