@@ -24,6 +24,14 @@ def mapping(value: object) -> Mapping[str, Any]:
     return value
 
 
+def later_kind(value: object, known: tuple[str, ...]) -> bool:
+    """Whether `value` is an object of a kind not among `known`: one added to the API later."""
+    if not isinstance(value, Mapping):
+        return False
+    kind = value.get("kind")
+    return isinstance(kind, str) and kind not in known
+
+
 def array(value: object) -> list[Any]:
     """`value`, where it is a JSON array."""
     if not isinstance(value, list):

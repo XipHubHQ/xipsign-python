@@ -12,10 +12,11 @@ How far a webhook's `webhook-timestamp` may be from now, either way, in seconds,
 five minutes.
 """
 
-REQUEST_TIMEOUT_SECONDS: Final = 30
+REQUEST_TIMEOUT_SECONDS: Final = 120
 """
 How long a request may wait, in seconds, to connect, to send, to read and for a free connection,
-each on its own, unless `XipSign` or `AsyncXipSign` is given its own `timeout`.
+each on its own, unless `XipSign` or `AsyncXipSign` is given its own `timeout`. It outlasts the
+API's longest answer, as where it turns a file into a PDF.
 """
 
 API_KEYS_URL: Final = "https://developer.xipsign.com/console/keys"

@@ -5,9 +5,11 @@ document, made as the original makes one: read by the generator's own templates,
 requests.jinja's template_of names, and keeping each member the document doesn't name, which to_dict
 sends, whatever the document's additionalProperties. Every other model imports the SDK's own checks,
 and its from_dict reads src_dict only where it is a JSON object, by its check in
-src/xipsign/_checks.py, where the original took any value dict() takes (XIPSIGN-390).
+src/xipsign/_checks.py, where the original took any value dict() takes (XIPSIGN-390). There a member
+kinds.jinja finds a union of kinds in is typed with UnknownValue too (XIPSIGN-525).
 -#}
 {% from "requests.jinja" import REQUESTS, template_of %}
+{% from "kinds.jinja" import kinds_of %}
 {% set is_request = model.class_info.name in REQUESTS %}
 {% set keeps_any = is_request and not model.additional_properties %}
 from __future__ import annotations
@@ -25,6 +27,13 @@ from .. import types
 from ..types import UNSET, Unset
 {% if not is_request %}
 from ... import _checks
+{% set later = namespace(kinds=false) %}
+{% for property in model.required_properties + model.optional_properties %}
+{% if kinds_of(property) %}{% set later.kinds = true %}{% endif %}
+{% endfor %}
+{% if later.kinds %}
+from ..._unknown import UnknownValue
+{% endif %}
 {% endif %}
 
 {% for relative in model.relative_imports | sort %}
@@ -76,7 +85,9 @@ T = TypeVar("T", bound="{{ class_name }}")
 {% endmacro %}
 
 {% macro declare_property(property) %}
-{%- if config.docstrings_on_attributes and property.description -%}
+{%- if not is_request and kinds_of(property) -%}
+{{ property.python_name }}: {{ property.get_type_string() | as_unembedded_code }} | UnknownValue{% if not property.required %} = UNSET{% endif %}
+{%- elif config.docstrings_on_attributes and property.description -%}
 {{ property.to_string() | as_unembedded_code }}
 {{ docstring(property.description | safe_for_docstring) | wordwrap(112) }}
 {%- else -%}

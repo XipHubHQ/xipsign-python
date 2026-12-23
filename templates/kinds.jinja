@@ -1,0 +1,18 @@
+{#-
+The SDK's own (XIPSIGN-525), not a copy of the generator's. kinds_of gives the kinds a union's
+members name, as Python's strings, where every member is an object whose `kind` is a constant, as
+`filled[].value` of a signing request is, and nothing for any other property. In an answer such a
+union also reads a kind added to the API later, kept as src/xipsign/_unknown.py's UnknownValue, and
+still holds a kind it names to that kind's own members.
+-#}
+{% macro kinds_of(property) -%}
+{%- if property.inner_properties is defined -%}
+{%- set kinds = [] -%}
+{%- for inner in property.inner_properties -%}
+{%- for member in inner.required_properties | default([], true) if member.name == "kind" and member.template == "const_property.py.jinja" -%}
+{%- set _ = kinds.append('"' ~ member.value.raw_value ~ '",') -%}
+{%- endfor -%}
+{%- endfor -%}
+{%- if kinds | length == property.inner_properties | length -%}{{ kinds | join(" ") }}{%- endif -%}
+{%- endif -%}
+{%- endmacro %}

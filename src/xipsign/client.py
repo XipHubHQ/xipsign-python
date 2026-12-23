@@ -1,9 +1,10 @@
 """
 XipSign's API: one method for each operation its document names, each named by its operation id
-in snake case. Each request carries your key and the version of the API this SDK was generated
-from, `API_VERSION`. A method answers the generated `Response`: its `status_code`, its `content`,
-its `headers` and `parsed`, which is the answer where the call went through and the API's `Error`
-where it didn't. An answer that isn't the API's raises `UnreadableAnswerError`.
+in snake case. Each request carries your key, or a connected app's access token, and the version
+of the API this SDK was generated from, `API_VERSION`. A method answers the generated `Response`:
+its `status_code`, its `content`, its `headers` and `parsed`, which is the answer where the call
+went through, `None` where that answer has no body, and the API's `Error` where it didn't. An
+answer that isn't the API's raises `UnreadableAnswerError`.
 """
 
 import ipaddress
@@ -21,20 +22,28 @@ from ._generated.api.default import (
     create_envelope,
     create_envelope_from_template,
     create_signing_session,
+    create_webhook,
+    delete_webhook,
+    get_connection,
     get_envelope,
     get_sealed_copy,
+    get_signing_request,
     list_envelopes,
+    list_signing_requests,
     search_envelopes,
+    sign_signing_request,
     void_envelope,
 )
 from ._generated.client import AuthenticatedClient
 from ._generated.models import (
+    Connection,
     ConvertDocument,
     ConvertedDocument,
     CreateDraft,
     CreateEnvelope,
     CreateEnvelopeFromTemplate,
     CreateSigningSession,
+    CreateWebhook,
     DraftCreated,
     Envelope,
     EnvelopeCreated,
@@ -44,7 +53,12 @@ from ._generated.models import (
     ListEnvelopesState,
     SealedCopyDownload,
     SearchEnvelopes,
+    Signed,
+    SigningRequest,
+    SigningRequestPage,
     SigningSession,
+    SignSigningRequest,
+    WebhookCreated,
 )
 from ._generated.types import UNSET, Response, Unset
 from .config import REQUEST_TIMEOUT_SECONDS
@@ -175,6 +189,18 @@ def _answer(
     return answered
 
 
+def _removal(
+    build: Callable[..., Response[T]], client: AuthenticatedClient, response: httpx2.Response
+) -> Response[T]:
+    """
+    `response` to a removal: a 204, whose status is its whole answer, or else read as any answer
+    is, so that the API's refusal is its `Error`.
+    """
+    if response.status_code == 204:
+        return build(client=client, response=response)
+    return _answer(build, client, response)
+
+
 class XipSign:
     """
     XipSign's API: each method answers once the API has.
@@ -194,7 +220,9 @@ class XipSign:
         transport: httpx2.BaseTransport | None = None,
     ) -> None:
         """
-        `api_key` is your API key, made in the developer console: keep it on your server.
+        `api_key` is your API key, made in the developer console, or the access token of an app a
+        person connected to their organization, which the calls for connected apps take: keep
+        either on your server.
         `base_url` is where the API answers: `https://api.xipsign.com` unless you name another.
         Your key is sent to that address alone, over https, or over http on localhost.
         `timeout` is how long a request may wait, in seconds, at each step: the default in
@@ -298,6 +326,54 @@ class XipSign:
             create_draft._get_kwargs(idempotency_key=idempotency_key, body=body),
         )
 
+    def get_connection(self) -> Response[Connection | Error]:
+        """Retrieve the connection, with a connected app's access token."""
+        return self._call(get_connection._build_response, get_connection._get_kwargs())
+
+    def list_signing_requests(
+        self,
+        *,
+        starting_after: str | Unset = UNSET,
+        ending_before: str | Unset = UNSET,
+        limit: int | Unset = 20,
+    ) -> Response[SigningRequestPage | Error]:
+        """List the envelopes waiting on the person, with a connected app's access token."""
+        return self._call(
+            list_signing_requests._build_response,
+            list_signing_requests._get_kwargs(
+                starting_after=starting_after, ending_before=ending_before, limit=limit
+            ),
+        )
+
+    def get_signing_request(self, id: str) -> Response[SigningRequest | Error]:
+        """Retrieve an envelope waiting on the person, with a connected app's access token."""
+        return self._call(
+            get_signing_request._build_response, get_signing_request._get_kwargs(id)
+        )
+
+    def sign_signing_request(
+        self, id: str, *, idempotency_key: str, body: SignSigningRequest
+    ) -> Response[Signed | Error]:
+        """Sign the envelope as the person, with a connected app's access token."""
+        return self._call(
+            sign_signing_request._build_response,
+            sign_signing_request._get_kwargs(id, idempotency_key=idempotency_key, body=body),
+        )
+
+    def create_webhook(
+        self, *, idempotency_key: str, body: CreateWebhook
+    ) -> Response[WebhookCreated | Error]:
+        """Add a webhook, with a connected app's access token."""
+        return self._call(
+            create_webhook._build_response,
+            create_webhook._get_kwargs(idempotency_key=idempotency_key, body=body),
+        )
+
+    def delete_webhook(self, id: str) -> Response[Any | Error]:
+        """Remove a webhook, with the access token of the app that added it."""
+        response = self._client.get_httpx_client().request(**delete_webhook._get_kwargs(id))
+        return _removal(delete_webhook._build_response, self._client, response)
+
 
 class AsyncXipSign:
     """
@@ -318,7 +394,9 @@ class AsyncXipSign:
         transport: httpx2.AsyncBaseTransport | None = None,
     ) -> None:
         """
-        `api_key` is your API key, made in the developer console: keep it on your server.
+        `api_key` is your API key, made in the developer console, or the access token of an app a
+        person connected to their organization, which the calls for connected apps take: keep
+        either on your server.
         `base_url` is where the API answers: `https://api.xipsign.com` unless you name another.
         Your key is sent to that address alone, over https, or over http on localhost.
         `timeout` is how long a request may wait, in seconds, at each step: the default in
@@ -432,3 +510,51 @@ class AsyncXipSign:
             create_draft._build_response,
             create_draft._get_kwargs(idempotency_key=idempotency_key, body=body),
         )
+
+    async def get_connection(self) -> Response[Connection | Error]:
+        """Retrieve the connection, with a connected app's access token."""
+        return await self._call(get_connection._build_response, get_connection._get_kwargs())
+
+    async def list_signing_requests(
+        self,
+        *,
+        starting_after: str | Unset = UNSET,
+        ending_before: str | Unset = UNSET,
+        limit: int | Unset = 20,
+    ) -> Response[SigningRequestPage | Error]:
+        """List the envelopes waiting on the person, with a connected app's access token."""
+        return await self._call(
+            list_signing_requests._build_response,
+            list_signing_requests._get_kwargs(
+                starting_after=starting_after, ending_before=ending_before, limit=limit
+            ),
+        )
+
+    async def get_signing_request(self, id: str) -> Response[SigningRequest | Error]:
+        """Retrieve an envelope waiting on the person, with a connected app's access token."""
+        return await self._call(
+            get_signing_request._build_response, get_signing_request._get_kwargs(id)
+        )
+
+    async def sign_signing_request(
+        self, id: str, *, idempotency_key: str, body: SignSigningRequest
+    ) -> Response[Signed | Error]:
+        """Sign the envelope as the person, with a connected app's access token."""
+        return await self._call(
+            sign_signing_request._build_response,
+            sign_signing_request._get_kwargs(id, idempotency_key=idempotency_key, body=body),
+        )
+
+    async def create_webhook(
+        self, *, idempotency_key: str, body: CreateWebhook
+    ) -> Response[WebhookCreated | Error]:
+        """Add a webhook, with a connected app's access token."""
+        return await self._call(
+            create_webhook._build_response,
+            create_webhook._get_kwargs(idempotency_key=idempotency_key, body=body),
+        )
+
+    async def delete_webhook(self, id: str) -> Response[Any | Error]:
+        """Remove a webhook, with the access token of the app that added it."""
+        response = await self._client.get_async_httpx_client().request(**delete_webhook._get_kwargs(id))
+        return _removal(delete_webhook._build_response, self._client, response)

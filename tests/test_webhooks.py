@@ -21,6 +21,7 @@ from xipsign import (
     API_VERSION,
     WEBHOOK_TOLERANCE_SECONDS,
     WebhookVerificationError,
+    models,
     verify_webhook,
 )
 from xipsign.messages import WEBHOOK_UNVERIFIED
@@ -35,6 +36,7 @@ NOW = int(datetime(2026, 12, 11, 23, 30, tzinfo=UTC).timestamp())
 
 EVENT_ID = "01KC4V8N2Q6R9T3W5X7Y0Z1A2B"
 ENVELOPE_ID = "01KC4V8N2Q6R9T3W5X7Y0Z1A2C"
+RECIPIENT_ID = "01KC4V8N2Q6R9T3W5X7Y0Z1A2D"
 
 EVENT: dict[str, Any] = {
     "id": EVENT_ID,
@@ -108,6 +110,7 @@ def test_answers_the_event_of_a_signed_delivery_in_any_form_of_body_and_headers(
     for form in forms:
         event = verify_webhook(secret=SECRET, **form)
 
+        assert isinstance(event, models.WebhookEvent)
         assert event.id == EVENT_ID
         assert event.type_.value == "envelope.completed"
         assert event.api_version.value == API_VERSION
@@ -207,6 +210,8 @@ def test_refuses_a_delivery_it_cannot_verify_saying_why_in_its_one_message() -> 
         "not JSON",
         "[]",
         json.dumps({"id": EVENT_ID}),
+        json.dumps({**EVENT, "type": ["recipient.signed"]}),
+        json.dumps({**EVENT, "type": "recipient.signed"}),
         json.dumps(
             {**EVENT, "data": {k: v for k, v in EVENT["data"].items() if k != "sealed_copy"}}
         ),
@@ -233,3 +238,28 @@ def test_a_refusal_never_shows_a_secret_or_a_signature() -> None:
 
     assert SECRET.removeprefix("whsec_") not in shown
     assert headers["webhook-signature"].removeprefix("v1,") not in shown
+
+
+@pytest.mark.parametrize(
+    ("event_type", "model"),
+    [
+        ("recipient.signed", models.RecipientSignedEvent),
+        ("recipient.approved", models.RecipientApprovedEvent),
+        ("recipient.handed_off", models.RecipientHandedOffEvent),
+    ],
+)
+def test_answers_one_recipients_turn_with_the_recipient_it_names(
+    event_type: str,
+    model: type[models.RecipientSignedEvent]
+    | type[models.RecipientApprovedEvent]
+    | type[models.RecipientHandedOffEvent],
+) -> None:
+    data = {**EVENT["data"], "recipient_id": RECIPIENT_ID}
+    body = json.dumps({**EVENT, "type": event_type, "data": data})
+
+    event = verify_webhook(body=body, headers=headers_of(body), secret=SECRET)
+
+    assert isinstance(event, model)
+    assert event.type_ == event_type
+    assert event.data.id == ENVELOPE_ID
+    assert event.data.recipient_id == RECIPIENT_ID
