@@ -365,10 +365,13 @@ def test_sends_either_cursor_and_the_limit_of_the_list_waiting_on_a_person_as_it
     status, _, page = success_of(OPERATIONS["listSigningRequests"][2])
     cursor = page["previous_cursor"]
     server = Server(status, page)
-    client = client_class(api_key=TOKEN, transport=server.transport())
 
-    called(client, "listSigningRequests", starting_after=cursor, limit=5)
-    response = called(client, "listSigningRequests", ending_before=cursor)
+    def listed(**query: Any) -> Any:
+        client = client_class(api_key=TOKEN, transport=server.transport())
+        return called(client, "listSigningRequests", **query)
+
+    listed(starting_after=cursor, limit=5)
+    response = listed(ending_before=cursor)
 
     after, before = server.requests
     assert dict(after.url.params) == {"starting_after": cursor, "limit": "5"}
@@ -831,13 +834,13 @@ def test_sends_what_a_person_typed_and_ticked_as_they_sign(
     )
     args, kwargs = arguments_of(OPERATIONS["signSigningRequest"], written)
     server = Server(status, answer)
-    client = client_class(api_key=TOKEN, transport=server.transport())
 
-    response = called(client, "signSigningRequest", *args, **kwargs)
-    called(client, "signSigningRequest", *args, **{**kwargs, "body": typed})
+    for body in (kwargs["body"], typed):
+        client = client_class(api_key=TOKEN, transport=server.transport())
+        response = called(client, "signSigningRequest", *args, **{**kwargs, "body": body})
+        assert isinstance(response.parsed, model)
 
     assert [json.loads(request.content) for request in server.requests] == [written, written]
-    assert isinstance(response.parsed, model)
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)

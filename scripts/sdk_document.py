@@ -35,6 +35,8 @@ def one_event(document: dict[str, Any]) -> dict[str, Any]:
     webhooks = written.pop("webhooks")
     schemas = written["components"]["schemas"]
     event = schemas[EVENT]
+    if "recipient_id" in event["properties"]["data"]["properties"]:
+        raise ValueError(f"openapi.json gives {EVENT} a recipient_id of its own")
     for name, webhook in webhooks.items():
         content = webhook["post"]["requestBody"]["content"]["application/json"]
         schema = content["schema"]["$ref"].rsplit("/", 1)[-1]
