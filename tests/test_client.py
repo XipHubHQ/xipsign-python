@@ -157,6 +157,11 @@ def arguments_of(
     return args, kwargs
 
 
+def credential_of(operation: dict[str, Any]) -> str:
+    """The credential an operation takes, by its own `security`: an app's token, or a key."""
+    return TOKEN if operation.get("security") == [{"appToken": []}] else KEY
+
+
 def success_of(operation: dict[str, Any]) -> tuple[int, Any, Any]:
     """
     An operation's success: its status, the model it answers and its example, or `NoneType` and
@@ -290,9 +295,10 @@ def test_sends_each_operation_as_the_document_names_it_and_answers_its_model(
     client_class: type[XipSign] | type[AsyncXipSign], operation_id: str
 ) -> None:
     verb, path, operation = OPERATIONS[operation_id]
+    credential = credential_of(operation)
     status, model, example = success_of(operation)
     server = Server(status, example)
-    client = client_class(api_key=KEY, transport=server.transport())
+    client = client_class(api_key=credential, transport=server.transport())
     args, kwargs = arguments_of(OPERATIONS[operation_id])
 
     response = called(client, operation_id, *args, **kwargs)
@@ -301,7 +307,7 @@ def test_sends_each_operation_as_the_document_names_it_and_answers_its_model(
     assert request.method == verb.upper()
     assert request.url.host == httpx2.URL(BASE_URL).host
     assert request.url.path == path.replace("{id}", ENVELOPE_ID)
-    assert request.headers["authorization"] == f"Bearer {KEY}"
+    assert request.headers["authorization"] == f"Bearer {credential}"
     assert request.headers["xip-version"] == API_VERSION
     assert request.headers.get("idempotency-key") == kwargs.get("idempotency_key")
     if "body" in kwargs:
@@ -310,6 +316,19 @@ def test_sends_each_operation_as_the_document_names_it_and_answers_its_model(
         )
     assert response.status_code == status
     assert isinstance(response.parsed, model)
+
+
+def test_sends_a_connected_apps_six_calls_with_its_token() -> None:
+    taking = [name for name, held in OPERATIONS.items() if credential_of(held[2]) == TOKEN]
+
+    assert set(taking) == {
+        "getConnection",
+        "listSigningRequests",
+        "getSigningRequest",
+        "signSigningRequest",
+        "createWebhook",
+        "deleteWebhook",
+    }
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)
@@ -741,6 +760,60 @@ def test_sends_an_approver_a_signer_in_person_and_a_field_a_checkbox_shows(
     assert sent["recipients"] == recipients
     assert sent["fields"] == fields
     assert isinstance(response.parsed, model)
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_sends_the_host_of_a_signer_in_person_from_a_template(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, model, answer = success_of(OPERATIONS["createEnvelopeFromTemplate"][2])
+    _, example = body_of(OPERATIONS["createEnvelopeFromTemplate"][2])
+    recipients = [
+        {
+            "name": "Jordan Reyes",
+            "email": "jordan.reyes@example.com",
+            "host_email": "casey.tran@example.com",
+        }
+    ]
+    server = Server(status, answer)
+    client = client_class(api_key=KEY, transport=server.transport())
+    written = {**example, "recipients": recipients}
+    args, kwargs = arguments_of(OPERATIONS["createEnvelopeFromTemplate"], written)
+
+    response = called(client, "createEnvelopeFromTemplate", *args, **kwargs)
+
+    [request] = server.requests
+    assert json.loads(request.content)["recipients"] == recipients
+    assert isinstance(response.parsed, model)
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_reads_a_field_a_checkbox_shows_and_the_file_attached_at_one(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, _, waiting = success_of(OPERATIONS["getSigningRequest"][2])
+    [field] = waiting["fields"]
+    asked = {
+        **field,
+        "kind": "attachment",
+        "label": "Proof of address",
+        "shown_when": {"field_id": "01JF8Q4ZK3M7T2V9W5X1YH0RAQ", "checked": True},
+        "attached": {"sha256": "c" * 64, "name": "Utility bill.pdf", "pages": 2},
+        "max_bytes": 10485760,
+    }
+    transport = Server(status, {**waiting, "fields": [asked]}).transport()
+    client = client_class(api_key=TOKEN, transport=transport)
+
+    response = called(client, "getSigningRequest", ENVELOPE_ID)
+
+    [read] = response.parsed.fields
+    assert (read.kind.value, read.label) == ("attachment", "Proof of address")
+    assert read.max_bytes == 10485760
+    assert read.shown_when.field_id == "01JF8Q4ZK3M7T2V9W5X1YH0RAQ"
+    assert read.shown_when.checked is True
+    assert (read.attached.name, read.attached.pages) == ("Utility bill.pdf", 2)
+    assert read.attached.sha256 == "c" * 64
+    assert read.to_dict() == asked
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)

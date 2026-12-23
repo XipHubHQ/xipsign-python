@@ -96,7 +96,11 @@ def sync_detailed(
     """Retrieve an envelope
 
      Reads an envelope of the key's org and environment. Any other envelope answers not_found. An
-    envelope every signer has signed is signed until its seal is made, and completed after. While it is
+    envelope every signer has signed and every approver has approved is signed until its seal is made,
+    and completed after; with a signer or an approver still to act it is sent. A recipient's status can
+    end handed_off, where a signer or an approver passed their turn to another person: handed_off_to
+    names that person, who is a recipient of their own with the same order, so two recipients can share
+    one order, and an envelope can hold more recipients than the request that made it named. While it is
     signed, seal_failure holds the code and the time of the last try that did not finish, and is null
     before one fails and once it is completed; XipSign tries again. The codes: credential_unconfigured,
     no signing key is set for the environment of the envelope; signer_unavailable, the signing key did
@@ -143,7 +147,11 @@ def sync(
     """Retrieve an envelope
 
      Reads an envelope of the key's org and environment. Any other envelope answers not_found. An
-    envelope every signer has signed is signed until its seal is made, and completed after. While it is
+    envelope every signer has signed and every approver has approved is signed until its seal is made,
+    and completed after; with a signer or an approver still to act it is sent. A recipient's status can
+    end handed_off, where a signer or an approver passed their turn to another person: handed_off_to
+    names that person, who is a recipient of their own with the same order, so two recipients can share
+    one order, and an envelope can hold more recipients than the request that made it named. While it is
     signed, seal_failure holds the code and the time of the last try that did not finish, and is null
     before one fails and once it is completed; XipSign tries again. The codes: credential_unconfigured,
     no signing key is set for the environment of the envelope; signer_unavailable, the signing key did
@@ -185,7 +193,11 @@ async def asyncio_detailed(
     """Retrieve an envelope
 
      Reads an envelope of the key's org and environment. Any other envelope answers not_found. An
-    envelope every signer has signed is signed until its seal is made, and completed after. While it is
+    envelope every signer has signed and every approver has approved is signed until its seal is made,
+    and completed after; with a signer or an approver still to act it is sent. A recipient's status can
+    end handed_off, where a signer or an approver passed their turn to another person: handed_off_to
+    names that person, who is a recipient of their own with the same order, so two recipients can share
+    one order, and an envelope can hold more recipients than the request that made it named. While it is
     signed, seal_failure holds the code and the time of the last try that did not finish, and is null
     before one fails and once it is completed; XipSign tries again. The codes: credential_unconfigured,
     no signing key is set for the environment of the envelope; signer_unavailable, the signing key did
@@ -230,7 +242,11 @@ async def asyncio(
     """Retrieve an envelope
 
      Reads an envelope of the key's org and environment. Any other envelope answers not_found. An
-    envelope every signer has signed is signed until its seal is made, and completed after. While it is
+    envelope every signer has signed and every approver has approved is signed until its seal is made,
+    and completed after; with a signer or an approver still to act it is sent. A recipient's status can
+    end handed_off, where a signer or an approver passed their turn to another person: handed_off_to
+    names that person, who is a recipient of their own with the same order, so two recipients can share
+    one order, and an envelope can hold more recipients than the request that made it named. While it is
     signed, seal_failure holds the code and the time of the last try that did not finish, and is null
     before one fails and once it is completed; XipSign tries again. The codes: credential_unconfigured,
     no signing key is set for the environment of the envelope; signer_unavailable, the signing key did

@@ -3,6 +3,8 @@ from typing import Self
 
 
 class ErrorErrorCode(StrEnum):
+    ALREADY_APPROVED = "already_approved"
+    ALREADY_HANDED_OFF = "already_handed_off"
     ALREADY_SIGNED = "already_signed"
     CODE_CLOSED = "code_closed"
     CODE_INVALID = "code_invalid"
@@ -19,6 +21,7 @@ class ErrorErrorCode(StrEnum):
     FIELD_ENTRY_INVALID = "field_entry_invalid"
     FIELD_VALUE_REQUIRED = "field_value_required"
     FORBIDDEN = "forbidden"
+    HAND_OVER_REQUIRED = "hand_over_required"
     IDEMPOTENCY_KEY_IN_USE = "idempotency_key_in_use"
     IDEMPOTENCY_KEY_MISSING = "idempotency_key_missing"
     IDEMPOTENCY_KEY_REUSED = "idempotency_key_reused"
@@ -36,6 +39,7 @@ class ErrorErrorCode(StrEnum):
     REQUEST_TIMEOUT = "request_timeout"
     SERVICE_UNAVAILABLE = "service_unavailable"
     SIGNATURE_REQUIRED = "signature_required"
+    SIGNING_LIMIT_REQUIRED = "signing_limit_required"
     SIGN_IN_UNAVAILABLE = "sign_in_unavailable"
     UNAUTHORIZED = "unauthorized"
     VERSION_INVALID = "version_invalid"

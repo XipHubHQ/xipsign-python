@@ -102,9 +102,9 @@ def sync_detailed(
 
      Answers a link to download the sealed copy of a completed envelope of the key's org and environment,
     with its size_bytes and sha256, which the downloaded file is checked against. The file is one PDF:
-    the signed document with its certificate of completion as its last pages. The link is good until
-    expires_at and stops at once if the key is revoked. An envelope that is not completed answers
-    conflict, and any other answers not_found.
+    the signed document, then the pages of any file a signer attached, then its certificate of
+    completion as its last pages. The link is good until expires_at and stops at once if the key is
+    revoked. An envelope that is not completed answers conflict, and any other answers not_found.
 
     Args:
         id (str):
@@ -140,9 +140,9 @@ def sync(
 
      Answers a link to download the sealed copy of a completed envelope of the key's org and environment,
     with its size_bytes and sha256, which the downloaded file is checked against. The file is one PDF:
-    the signed document with its certificate of completion as its last pages. The link is good until
-    expires_at and stops at once if the key is revoked. An envelope that is not completed answers
-    conflict, and any other answers not_found.
+    the signed document, then the pages of any file a signer attached, then its certificate of
+    completion as its last pages. The link is good until expires_at and stops at once if the key is
+    revoked. An envelope that is not completed answers conflict, and any other answers not_found.
 
     Args:
         id (str):
@@ -173,9 +173,9 @@ async def asyncio_detailed(
 
      Answers a link to download the sealed copy of a completed envelope of the key's org and environment,
     with its size_bytes and sha256, which the downloaded file is checked against. The file is one PDF:
-    the signed document with its certificate of completion as its last pages. The link is good until
-    expires_at and stops at once if the key is revoked. An envelope that is not completed answers
-    conflict, and any other answers not_found.
+    the signed document, then the pages of any file a signer attached, then its certificate of
+    completion as its last pages. The link is good until expires_at and stops at once if the key is
+    revoked. An envelope that is not completed answers conflict, and any other answers not_found.
 
     Args:
         id (str):
@@ -209,9 +209,9 @@ async def asyncio(
 
      Answers a link to download the sealed copy of a completed envelope of the key's org and environment,
     with its size_bytes and sha256, which the downloaded file is checked against. The file is one PDF:
-    the signed document with its certificate of completion as its last pages. The link is good until
-    expires_at and stops at once if the key is revoked. An envelope that is not completed answers
-    conflict, and any other answers not_found.
+    the signed document, then the pages of any file a signer attached, then its certificate of
+    completion as its last pages. The link is good until expires_at and stops at once if the key is
+    revoked. An envelope that is not completed answers conflict, and any other answers not_found.
 
     Args:
         id (str):

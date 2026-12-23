@@ -6,12 +6,15 @@ requests.jinja's template_of names, and keeping each member the document doesn't
 sends, whatever the document's additionalProperties. Every other model imports the SDK's own checks,
 and its from_dict reads src_dict only where it is a JSON object, by its check in
 src/xipsign/_checks.py, where the original took any value dict() takes (XIPSIGN-390). There a member
-kinds.jinja finds a union of kinds in is typed with UnknownValue too (XIPSIGN-525).
+kinds.jinja finds a union of kinds in is typed with UnknownValue too, and one credentials.jinja names
+prints as `*` (XIPSIGN-525).
 -#}
 {% from "requests.jinja" import REQUESTS, template_of %}
 {% from "kinds.jinja" import kinds_of %}
+{% from "credentials.jinja" import CREDENTIALS %}
 {% set is_request = model.class_info.name in REQUESTS %}
 {% set keeps_any = is_request and not model.additional_properties %}
+{% set credential = CREDENTIALS.get(model.class_info.name) %}
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -33,6 +36,9 @@ from ... import _checks
 {% endfor %}
 {% if later.kinds %}
 from ..._unknown import UnknownValue
+{% endif %}
+{% if credential %}
+from ..._printing import unprinted
 {% endif %}
 {% endif %}
 
@@ -85,7 +91,9 @@ T = TypeVar("T", bound="{{ class_name }}")
 {% endmacro %}
 
 {% macro declare_property(property) %}
-{%- if not is_request and kinds_of(property) -%}
+{%- if property.name == credential -%}
+{{ property.python_name }}: {{ property.get_type_string() | as_unembedded_code }} = _attrs_field(repr=unprinted)
+{%- elif not is_request and kinds_of(property) -%}
 {{ property.python_name }}: {{ property.get_type_string() | as_unembedded_code }} | UnknownValue{% if not property.required %} = UNSET{% endif %}
 {%- elif config.docstrings_on_attributes and property.description -%}
 {{ property.to_string() | as_unembedded_code }}

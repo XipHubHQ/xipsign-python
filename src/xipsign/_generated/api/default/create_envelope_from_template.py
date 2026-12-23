@@ -130,10 +130,11 @@ def sync_detailed(
 
      Creates an envelope from a template of the key's org, with the template's document, fields and
     signing order. recipients holds one person for each of the template's roles, in the template's
-    order, and each signs or gets a copy as the role in their place does. Any other template answers
-    not_found. An org's envelopes are limited, and so are those to one recipient's address: past a limit
-    the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the
-    same Idempotency-Key and body is answered with the first response and its X-Request-Id.
+    order, and each signs, approves or gets a copy as the role in their place does. A role that signs in
+    person takes its host's address in host_email, and no other role takes one. Any other template
+    answers not_found. An org's envelopes are limited, and so are those to one recipient's address: past
+    a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours
+    with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
 
     Args:
         id (str):
@@ -175,10 +176,11 @@ def sync(
 
      Creates an envelope from a template of the key's org, with the template's document, fields and
     signing order. recipients holds one person for each of the template's roles, in the template's
-    order, and each signs or gets a copy as the role in their place does. Any other template answers
-    not_found. An org's envelopes are limited, and so are those to one recipient's address: past a limit
-    the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the
-    same Idempotency-Key and body is answered with the first response and its X-Request-Id.
+    order, and each signs, approves or gets a copy as the role in their place does. A role that signs in
+    person takes its host's address in host_email, and no other role takes one. Any other template
+    answers not_found. An org's envelopes are limited, and so are those to one recipient's address: past
+    a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours
+    with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
 
     Args:
         id (str):
@@ -215,10 +217,11 @@ async def asyncio_detailed(
 
      Creates an envelope from a template of the key's org, with the template's document, fields and
     signing order. recipients holds one person for each of the template's roles, in the template's
-    order, and each signs or gets a copy as the role in their place does. Any other template answers
-    not_found. An org's envelopes are limited, and so are those to one recipient's address: past a limit
-    the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the
-    same Idempotency-Key and body is answered with the first response and its X-Request-Id.
+    order, and each signs, approves or gets a copy as the role in their place does. A role that signs in
+    person takes its host's address in host_email, and no other role takes one. Any other template
+    answers not_found. An org's envelopes are limited, and so are those to one recipient's address: past
+    a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours
+    with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
 
     Args:
         id (str):
@@ -258,10 +261,11 @@ async def asyncio(
 
      Creates an envelope from a template of the key's org, with the template's document, fields and
     signing order. recipients holds one person for each of the template's roles, in the template's
-    order, and each signs or gets a copy as the role in their place does. Any other template answers
-    not_found. An org's envelopes are limited, and so are those to one recipient's address: past a limit
-    the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the
-    same Idempotency-Key and body is answered with the first response and its X-Request-Id.
+    order, and each signs, approves or gets a copy as the role in their place does. A role that signs in
+    person takes its host's address in host_email, and no other role takes one. Any other template
+    answers not_found. An org's envelopes are limited, and so are those to one recipient's address: past
+    a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours
+    with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
 
     Args:
         id (str):

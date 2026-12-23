@@ -347,9 +347,7 @@ class XipSign:
 
     def get_signing_request(self, id: str) -> Response[SigningRequest | Error]:
         """Retrieve an envelope waiting on the person, with a connected app's access token."""
-        return self._call(
-            get_signing_request._build_response, get_signing_request._get_kwargs(id)
-        )
+        return self._call(get_signing_request._build_response, get_signing_request._get_kwargs(id))
 
     def sign_signing_request(
         self, id: str, *, idempotency_key: str, body: SignSigningRequest
@@ -556,5 +554,7 @@ class AsyncXipSign:
 
     async def delete_webhook(self, id: str) -> Response[Any | Error]:
         """Remove a webhook, with the access token of the app that added it."""
-        response = await self._client.get_async_httpx_client().request(**delete_webhook._get_kwargs(id))
+        response = await self._client.get_async_httpx_client().request(
+            **delete_webhook._get_kwargs(id)
+        )
         return _removal(delete_webhook._build_response, self._client, response)

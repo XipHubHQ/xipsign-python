@@ -15,7 +15,9 @@ from test_client import (
     ENVELOPE_ID,
     KEY,
     OPERATIONS,
+    TOKEN,
     Server,
+    arguments_of,
     called,
     success_of,
 )
@@ -112,6 +114,22 @@ def test_reads_an_events_role_status_and_member_added_later() -> None:
     assert isinstance(event, models.WebhookEvent)
     [read] = event.data.recipients
     assert (read.role.value, read.status.value) == ("witness", "waiting")
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_reads_an_event_type_the_list_does_not_hold_in_a_webhooks_answer(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, _, made = success_of(OPERATIONS["createWebhook"][2])
+    transport = Server(status, {**made, "events": ["recipient.viewed"]}).transport()
+    client = client_class(api_key=TOKEN, transport=transport)
+    args, kwargs = arguments_of(OPERATIONS["createWebhook"])
+
+    response = called(client, "createWebhook", *args, **kwargs)
+
+    [read] = response.parsed.events
+    assert (read.name, read.value) == ("UNKNOWN", "recipient.viewed")
+    assert response.parsed.to_dict()["events"] == ["recipient.viewed"]
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)

@@ -3,6 +3,7 @@ from typing import Self
 
 
 class EnvelopeRecipientsItemRole(StrEnum):
+    APPROVER = "approver"
     COPY = "copy"
     SIGNER = "signer"
 
