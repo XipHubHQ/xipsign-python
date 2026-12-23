@@ -16,6 +16,7 @@ from typing import Any, cast
 
 import httpx2
 import pytest
+from test_client import DOCUMENT
 
 from xipsign import (
     API_VERSION,
@@ -211,7 +212,6 @@ def test_refuses_a_delivery_it_cannot_verify_saying_why_in_its_one_message() -> 
         "[]",
         json.dumps({"id": EVENT_ID}),
         json.dumps({**EVENT, "type": ["recipient.signed"]}),
-        json.dumps({**EVENT, "type": "recipient.signed"}),
         json.dumps(
             {**EVENT, "data": {k: v for k, v in EVENT["data"].items() if k != "sealed_copy"}}
         ),
@@ -240,26 +240,64 @@ def test_a_refusal_never_shows_a_secret_or_a_signature() -> None:
     assert headers["webhook-signature"].removeprefix("v1,") not in shown
 
 
-@pytest.mark.parametrize(
-    ("event_type", "model"),
-    [
-        ("recipient.signed", models.RecipientSignedEvent),
-        ("recipient.approved", models.RecipientApprovedEvent),
-        ("recipient.handed_off", models.RecipientHandedOffEvent),
-    ],
-)
-def test_answers_one_recipients_turn_with_the_recipient_it_names(
-    event_type: str,
-    model: type[models.RecipientSignedEvent]
-    | type[models.RecipientApprovedEvent]
-    | type[models.RecipientHandedOffEvent],
+def example_of(name: str) -> dict[str, Any]:
+    """The document's own example of the event `name`."""
+    body = DOCUMENT["webhooks"][name]["post"]["requestBody"]
+    example: dict[str, Any] = body["content"]["application/json"]["example"]
+    return example
+
+
+@pytest.mark.parametrize("name", sorted(DOCUMENT["webhooks"]))
+def test_answers_every_event_of_the_document_as_one_type_with_the_recipient_it_names(
+    name: str,
 ) -> None:
-    data = {**EVENT["data"], "recipient_id": RECIPIENT_ID}
-    body = json.dumps({**EVENT, "type": event_type, "data": data})
+    example = example_of(name)
+    body = json.dumps(example)
 
     event = verify_webhook(body=body, headers=headers_of(body), secret=SECRET)
 
-    assert isinstance(event, model)
-    assert event.type_ == event_type
-    assert event.data.id == ENVELOPE_ID
-    assert event.data.recipient_id == RECIPIENT_ID
+    assert type(event) is models.WebhookEvent
+    assert event.type_ in list(models.WebhookEventType)
+    assert event.type_.value == name
+    assert event.recipient_id == example["data"].get("recipient_id")
+    assert event.to_dict()["data"].get("recipient_id") == example["data"].get("recipient_id")
+    assert models.WebhookEvent.from_dict(event.to_dict()) == event
+
+
+def test_names_the_recipient_who_handed_their_turn_on_whose_row_names_who_has_it_now() -> None:
+    body = json.dumps(example_of("recipient.handed_off"))
+
+    event = verify_webhook(body=body, headers=headers_of(body), secret=SECRET)
+
+    [handed_on] = [row for row in event.data.recipients if row.id == event.recipient_id]
+    [now] = [row for row in event.data.recipients if row.id == handed_on.handed_off_to]
+    assert handed_on.status.value == "handed_off"
+    assert handed_on.handed_off_at is not None
+    assert now.status.value == "pending"
+
+
+@pytest.mark.parametrize(
+    "held",
+    [{}, {"recipient_id": None}, {"recipient_id": 5}, {"recipient_id": [RECIPIENT_ID]}],
+    ids=["none", "null", "a number", "a list"],
+)
+def test_reads_an_event_whose_recipient_id_is_no_text_and_names_no_recipient(
+    held: dict[str, object],
+) -> None:
+    body = json.dumps({**EVENT, "type": "recipient.signed", "data": {**EVENT["data"], **held}})
+
+    event = verify_webhook(body=body, headers=headers_of(body), secret=SECRET)
+
+    assert event.type_ == models.WebhookEventType.RECIPIENT_SIGNED
+    assert event.recipient_id is None
+    assert event.data.additional_properties == held
+
+
+def test_names_the_recipient_of_an_event_of_a_type_added_later() -> None:
+    data = {**EVENT["data"], "recipient_id": RECIPIENT_ID}
+    body = json.dumps({**EVENT, "type": "recipient.reminded", "data": data})
+
+    event = verify_webhook(body=body, headers=headers_of(body), secret=SECRET)
+
+    assert (event.type_.name, event.type_.value) == ("UNKNOWN", "recipient.reminded")
+    assert event.recipient_id == RECIPIENT_ID

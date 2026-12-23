@@ -14,12 +14,7 @@ import time
 from collections.abc import Iterable, Sequence
 from typing import Final, Literal, Protocol, TypeAlias
 
-from ._generated.models import (
-    RecipientApprovedEvent,
-    RecipientHandedOffEvent,
-    RecipientSignedEvent,
-    WebhookEvent,
-)
+from ._generated.models import WebhookEvent
 from .config import WEBHOOK_TOLERANCE_SECONDS
 from .messages import WEBHOOK_UNVERIFIED
 
@@ -30,15 +25,6 @@ _SIGNATURE_VERSION: Final = "v1"
 """The version of the scheme each signature this check takes starts with."""
 
 _WHOLE_SECONDS: Final = re.compile(r"[0-9]+")
-
-_RECIPIENT_EVENTS: Final[
-    dict[str, type[RecipientSignedEvent | RecipientApprovedEvent | RecipientHandedOffEvent]]
-] = {
-    "recipient.signed": RecipientSignedEvent,
-    "recipient.approved": RecipientApprovedEvent,
-    "recipient.handed_off": RecipientHandedOffEvent,
-}
-"""The model each event of one recipient's turn is read by, by its type."""
 
 WebhookVerificationReason: TypeAlias = Literal[
     "secret_invalid",
@@ -80,13 +66,12 @@ def verify_webhook(
     headers: WebhookHeaders,
     secret: str | Sequence[str],
     tolerance_seconds: float = WEBHOOK_TOLERANCE_SECONDS,
-) -> WebhookEvent | RecipientSignedEvent | RecipientApprovedEvent | RecipientHandedOffEvent:
+) -> WebhookEvent:
     """
     The event a webhook carries, once its signature is XipSign's under your secret and its
-    `webhook-timestamp` is no further from now than the tolerance: a `RecipientSignedEvent`,
-    `RecipientApprovedEvent` or `RecipientHandedOffEvent` for one recipient's turn, and a
-    `WebhookEvent` for any other, one of a type the API adds later among them. Otherwise it raises
-    a `WebhookVerificationError`. Take each event once: XipSign sends one that isn't taken again,
+    `webhook-timestamp` is no further from now than the tolerance. Otherwise it raises a
+    `WebhookVerificationError`. An event of a recipient's turn, as `recipient.signed` is, names the
+    recipient in its `recipient_id`. Take each event once: XipSign sends one that isn't taken again,
     with the same `webhook-id`.
 
     `body` is the request's body as it came: a body parsed as JSON and written again isn't the one
@@ -111,8 +96,7 @@ def verify_webhook(
     if not _signed_by_any(keys, signatures, signed):
         raise WebhookVerificationError("signature_mismatch")
     try:
-        event = json.loads(raw.decode("utf-8"))
-        return _RECIPIENT_EVENTS.get(event.get("type"), WebhookEvent).from_dict(event)
+        return WebhookEvent.from_dict(json.loads(raw.decode("utf-8")))
     except (ValueError, KeyError, TypeError, AttributeError):
         # The body is XipSign's, signed, and not an event this SDK reads. What the parser says
         # quotes the body, so it goes no further.

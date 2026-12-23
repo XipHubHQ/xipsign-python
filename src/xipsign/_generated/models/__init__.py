@@ -87,84 +87,6 @@ from .get_signing_request_xip_version import GetSigningRequestXipVersion
 from .list_envelopes_state import ListEnvelopesState
 from .list_envelopes_xip_version import ListEnvelopesXipVersion
 from .list_signing_requests_xip_version import ListSigningRequestsXipVersion
-from .recipient_approved_event import RecipientApprovedEvent
-from .recipient_approved_event_api_version import RecipientApprovedEventApiVersion
-from .recipient_approved_event_data import RecipientApprovedEventData
-from .recipient_approved_event_data_documents_item import (
-    RecipientApprovedEventDataDocumentsItem,
-)
-from .recipient_approved_event_data_recipients_item import (
-    RecipientApprovedEventDataRecipientsItem,
-)
-from .recipient_approved_event_data_recipients_item_role import (
-    RecipientApprovedEventDataRecipientsItemRole,
-)
-from .recipient_approved_event_data_recipients_item_status import (
-    RecipientApprovedEventDataRecipientsItemStatus,
-)
-from .recipient_approved_event_data_routing import RecipientApprovedEventDataRouting
-from .recipient_approved_event_data_seal_failure_type_0 import (
-    RecipientApprovedEventDataSealFailureType0,
-)
-from .recipient_approved_event_data_seal_failure_type_0_code import (
-    RecipientApprovedEventDataSealFailureType0Code,
-)
-from .recipient_approved_event_data_sealed_copy_type_0 import (
-    RecipientApprovedEventDataSealedCopyType0,
-)
-from .recipient_approved_event_data_status import RecipientApprovedEventDataStatus
-from .recipient_handed_off_event import RecipientHandedOffEvent
-from .recipient_handed_off_event_api_version import RecipientHandedOffEventApiVersion
-from .recipient_handed_off_event_data import RecipientHandedOffEventData
-from .recipient_handed_off_event_data_documents_item import (
-    RecipientHandedOffEventDataDocumentsItem,
-)
-from .recipient_handed_off_event_data_recipients_item import (
-    RecipientHandedOffEventDataRecipientsItem,
-)
-from .recipient_handed_off_event_data_recipients_item_role import (
-    RecipientHandedOffEventDataRecipientsItemRole,
-)
-from .recipient_handed_off_event_data_recipients_item_status import (
-    RecipientHandedOffEventDataRecipientsItemStatus,
-)
-from .recipient_handed_off_event_data_routing import RecipientHandedOffEventDataRouting
-from .recipient_handed_off_event_data_seal_failure_type_0 import (
-    RecipientHandedOffEventDataSealFailureType0,
-)
-from .recipient_handed_off_event_data_seal_failure_type_0_code import (
-    RecipientHandedOffEventDataSealFailureType0Code,
-)
-from .recipient_handed_off_event_data_sealed_copy_type_0 import (
-    RecipientHandedOffEventDataSealedCopyType0,
-)
-from .recipient_handed_off_event_data_status import RecipientHandedOffEventDataStatus
-from .recipient_signed_event import RecipientSignedEvent
-from .recipient_signed_event_api_version import RecipientSignedEventApiVersion
-from .recipient_signed_event_data import RecipientSignedEventData
-from .recipient_signed_event_data_documents_item import (
-    RecipientSignedEventDataDocumentsItem,
-)
-from .recipient_signed_event_data_recipients_item import (
-    RecipientSignedEventDataRecipientsItem,
-)
-from .recipient_signed_event_data_recipients_item_role import (
-    RecipientSignedEventDataRecipientsItemRole,
-)
-from .recipient_signed_event_data_recipients_item_status import (
-    RecipientSignedEventDataRecipientsItemStatus,
-)
-from .recipient_signed_event_data_routing import RecipientSignedEventDataRouting
-from .recipient_signed_event_data_seal_failure_type_0 import (
-    RecipientSignedEventDataSealFailureType0,
-)
-from .recipient_signed_event_data_seal_failure_type_0_code import (
-    RecipientSignedEventDataSealFailureType0Code,
-)
-from .recipient_signed_event_data_sealed_copy_type_0 import (
-    RecipientSignedEventDataSealedCopyType0,
-)
-from .recipient_signed_event_data_status import RecipientSignedEventDataStatus
 from .sealed_copy_download import SealedCopyDownload
 from .search_envelopes import SearchEnvelopes
 from .search_envelopes_state import SearchEnvelopesState
@@ -298,42 +220,6 @@ __all__ = (
     "ListEnvelopesState",
     "ListEnvelopesXipVersion",
     "ListSigningRequestsXipVersion",
-    "RecipientApprovedEvent",
-    "RecipientApprovedEventApiVersion",
-    "RecipientApprovedEventData",
-    "RecipientApprovedEventDataDocumentsItem",
-    "RecipientApprovedEventDataRecipientsItem",
-    "RecipientApprovedEventDataRecipientsItemRole",
-    "RecipientApprovedEventDataRecipientsItemStatus",
-    "RecipientApprovedEventDataRouting",
-    "RecipientApprovedEventDataSealFailureType0",
-    "RecipientApprovedEventDataSealFailureType0Code",
-    "RecipientApprovedEventDataSealedCopyType0",
-    "RecipientApprovedEventDataStatus",
-    "RecipientHandedOffEvent",
-    "RecipientHandedOffEventApiVersion",
-    "RecipientHandedOffEventData",
-    "RecipientHandedOffEventDataDocumentsItem",
-    "RecipientHandedOffEventDataRecipientsItem",
-    "RecipientHandedOffEventDataRecipientsItemRole",
-    "RecipientHandedOffEventDataRecipientsItemStatus",
-    "RecipientHandedOffEventDataRouting",
-    "RecipientHandedOffEventDataSealFailureType0",
-    "RecipientHandedOffEventDataSealFailureType0Code",
-    "RecipientHandedOffEventDataSealedCopyType0",
-    "RecipientHandedOffEventDataStatus",
-    "RecipientSignedEvent",
-    "RecipientSignedEventApiVersion",
-    "RecipientSignedEventData",
-    "RecipientSignedEventDataDocumentsItem",
-    "RecipientSignedEventDataRecipientsItem",
-    "RecipientSignedEventDataRecipientsItemRole",
-    "RecipientSignedEventDataRecipientsItemStatus",
-    "RecipientSignedEventDataRouting",
-    "RecipientSignedEventDataSealFailureType0",
-    "RecipientSignedEventDataSealFailureType0Code",
-    "RecipientSignedEventDataSealedCopyType0",
-    "RecipientSignedEventDataStatus",
     "SealedCopyDownload",
     "SearchEnvelopes",
     "SearchEnvelopesState",

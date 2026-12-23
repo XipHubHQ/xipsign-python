@@ -43,7 +43,8 @@ class SigningRequestFilledItem:
         width (int):
         height (int):
         value (SigningRequestFilledItemValueType0 | SigningRequestFilledItemValueType1 |
-            SigningRequestFilledItemValueType2 | SigningRequestFilledItemValueType3 | SigningRequestFilledItemValueType4):
+            SigningRequestFilledItemValueType2 | SigningRequestFilledItemValueType3 | SigningRequestFilledItemValueType4 |
+            UnknownValue):
     """
 
     id: str

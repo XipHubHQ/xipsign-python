@@ -6,6 +6,7 @@ value that isn't a string is no value of a list, and is refused.
 
 import json
 import time
+from datetime import date
 from typing import Any
 
 import pytest
@@ -147,21 +148,61 @@ def test_reads_a_fields_kind_the_list_does_not_hold(
     assert field.kind.value == "stamp"
 
 
+def filled_with(
+    client_class: type[XipSign] | type[AsyncXipSign], kind: str, value: dict[str, object]
+) -> Any:
+    """The value read of a field of `kind` that another recipient filled with `value`."""
+    waiting = success_of(OPERATIONS["getSigningRequest"][2])[2]
+    filled = [{**waiting["filled"][0], "kind": kind, "value": value}]
+    transport = Server(200, {**waiting, "filled": filled}).transport()
+    client = client_class(api_key=TOKEN, transport=transport)
+    [read] = called(client, "getSigningRequest", ENVELOPE_ID).parsed.filled
+    return read.value
+
+
 @pytest.mark.parametrize("client_class", CLIENTS)
-def test_reads_a_filled_value_of_a_later_kind_and_holds_a_named_one_to_its_own(
+@pytest.mark.parametrize(
+    ("kind", "value", "member", "held"),
+    [
+        ("text", {"kind": "text", "text": "$250,000"}, "text", "$250,000"),
+        ("date", {"kind": "day", "day": "2026-12-10"}, "day", date(2026, 12, 10)),
+        ("checkbox", {"kind": "checkbox", "checked": True}, "checked", True),
+        ("attachment", {"kind": "file", "name": "Utility bill.pdf"}, "name", "Utility bill.pdf"),
+        (
+            "signature",
+            {"kind": "mark", "mark_sha256": "c" * 64, "signer": {"name": "Jordan Reyes"}},
+            "mark_sha256",
+            "c" * 64,
+        ),
+    ],
+    ids=["text", "day", "checkbox", "file", "mark"],
+)
+def test_reads_a_filled_value_of_each_kind_by_that_kinds_own_members_alone(
+    client_class: type[XipSign] | type[AsyncXipSign],
+    kind: str,
+    value: dict[str, object],
+    member: str,
+    held: object,
+) -> None:
+    read = filled_with(client_class, kind, value)
+
+    assert not isinstance(read, models.UnknownValue)
+    assert getattr(read, member) == held
+    assert read.to_dict() == value
+    with pytest.raises(UnreadableAnswerError):
+        filled_with(client_class, kind, {"kind": value["kind"], "stars": 5})
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_keeps_a_filled_value_of_a_kind_added_later_and_refuses_one_whose_kind_is_no_text(
     client_class: type[XipSign] | type[AsyncXipSign],
 ) -> None:
-    waiting = success_of(OPERATIONS["getSigningRequest"][2])[2]
-
-    def answering(value: dict[str, object]) -> Any:
-        filled = [{**waiting["filled"][0], "kind": value["kind"], "value": value}]
-        transport = Server(200, {**waiting, "filled": filled}).transport()
-        client = client_class(api_key=KEY, transport=transport)
-        return called(client, "getSigningRequest", ENVELOPE_ID)
-
     later: dict[str, object] = {"kind": "rating", "stars": 5}
-    [read] = answering(later).parsed.filled
-    assert read.value.to_dict() == later
-    # A day's member, under the kind of a text.
+
+    read = filled_with(client_class, "rating", later)
+
+    assert isinstance(read, models.UnknownValue)
+    assert read.kind == "rating"
+    assert read.to_dict() == later
     with pytest.raises(UnreadableAnswerError):
-        answering({"kind": "text", "day": "2026-12-10"})
+        filled_with(client_class, "text", {"kind": 5, "text": "$250,000"})

@@ -311,9 +311,10 @@ def test_sends_each_operation_as_the_document_names_it_and_answers_its_model(
     assert request.headers["xip-version"] == API_VERSION
     assert request.headers.get("idempotency-key") == kwargs.get("idempotency_key")
     if "body" in kwargs:
-        assert set(json.loads(request.content)) == set(
-            operation["requestBody"]["content"]["application/json"]["example"]
-        )
+        read_by, written = body_of(operation)
+        sent = json.loads(request.content)
+        assert set(sent) == set(written)
+        assert read_by.from_dict(sent) == kwargs["body"]
     assert response.status_code == status
     assert isinstance(response.parsed, model)
 
@@ -355,6 +356,25 @@ def test_sends_a_lists_state_cursor_and_limit_as_its_query(
     }
     assert isinstance(response.parsed, models.EnvelopePage)
     assert response.parsed.previous_cursor == page["previous_cursor"]
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_sends_either_cursor_and_the_limit_of_the_list_waiting_on_a_person_as_its_query(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, _, page = success_of(OPERATIONS["listSigningRequests"][2])
+    cursor = page["previous_cursor"]
+    server = Server(status, page)
+    client = client_class(api_key=TOKEN, transport=server.transport())
+
+    called(client, "listSigningRequests", starting_after=cursor, limit=5)
+    response = called(client, "listSigningRequests", ending_before=cursor)
+
+    after, before = server.requests
+    assert dict(after.url.params) == {"starting_after": cursor, "limit": "5"}
+    assert dict(before.url.params) == {"ending_before": cursor, "limit": "20"}
+    assert isinstance(response.parsed, models.SigningRequestPage)
+    assert response.parsed.previous_cursor == cursor
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)
@@ -784,6 +804,39 @@ def test_sends_the_host_of_a_signer_in_person_from_a_template(
 
     [request] = server.requests
     assert json.loads(request.content)["recipients"] == recipients
+    assert isinstance(response.parsed, model)
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_sends_what_a_person_typed_and_ticked_as_they_sign(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, model, answer = success_of(OPERATIONS["signSigningRequest"][2])
+    text, ticked, unticked = (f"01JF8Q4ZK3M7T2V9W5X1YH0RA{end}" for end in "QRS")
+    written = {
+        "fields": [
+            {"field": text, "text": "14 Larkmoor Lane"},
+            {"field": ticked, "checked": True},
+            {"field": unticked, "checked": False},
+        ],
+        "time_zone": "America/New_York",
+    }
+    typed = models.SignSigningRequest(
+        fields=[
+            models.SignSigningRequestFieldsItemType0(field=text, text="14 Larkmoor Lane"),
+            models.SignSigningRequestFieldsItemType1(field=ticked, checked=True),
+            models.SignSigningRequestFieldsItemType1(field=unticked, checked=False),
+        ],
+        time_zone="America/New_York",
+    )
+    args, kwargs = arguments_of(OPERATIONS["signSigningRequest"], written)
+    server = Server(status, answer)
+    client = client_class(api_key=TOKEN, transport=server.transport())
+
+    response = called(client, "signSigningRequest", *args, **kwargs)
+    called(client, "signSigningRequest", *args, **{**kwargs, "body": typed})
+
+    assert [json.loads(request.content) for request in server.requests] == [written, written]
     assert isinstance(response.parsed, model)
 
 

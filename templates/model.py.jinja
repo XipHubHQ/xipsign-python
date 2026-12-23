@@ -6,12 +6,13 @@ requests.jinja's template_of names, and keeping each member the document doesn't
 sends, whatever the document's additionalProperties. Every other model imports the SDK's own checks,
 and its from_dict reads src_dict only where it is a JSON object, by its check in
 src/xipsign/_checks.py, where the original took any value dict() takes (XIPSIGN-390). There a member
-kinds.jinja finds a union of kinds in is typed with UnknownValue too, and one credentials.jinja names
-prints as `*` (XIPSIGN-525).
+kinds.jinja finds a union of kinds in is typed with UnknownValue too, one credentials.jinja names
+prints as `*`, and a webhook's event has the recipient_id events.jinja gives it (XIPSIGN-525).
 -#}
 {% from "requests.jinja" import REQUESTS, template_of %}
 {% from "kinds.jinja" import kinds_of %}
 {% from "credentials.jinja" import CREDENTIALS %}
+{% from "events.jinja" import recipient_of %}
 {% set is_request = model.class_info.name in REQUESTS %}
 {% set keeps_any = is_request and not model.additional_properties %}
 {% set credential = CREDENTIALS.get(model.class_info.name) %}
@@ -67,6 +68,14 @@ if TYPE_CHECKING:
 
 T = TypeVar("T", bound="{{ class_name }}")
 
+{% macro property_docstring(property) -%}
+{%- if not is_request and kinds_of(property) -%}
+{{ property.to_docstring() | replace("): ", " | UnknownValue): ", 1) }}
+{%- else -%}
+{{ property.to_docstring() }}
+{%- endif -%}
+{%- endmacro %}
+
 {% macro class_docstring_content(model) %}
     {% if model.title %}{{ model.title | safe_for_docstring | wordwrap(116) }}
 
@@ -86,7 +95,7 @@ T = TypeVar("T", bound="{{ class_name }}")
     {% if (not config.docstrings_on_attributes) and (model.required_properties or model.optional_properties) %}
     Attributes:
     {% for property in model.required_properties + model.optional_properties %}
-        {{ property.to_docstring() | wordwrap(112) | indent(12) }}
+        {{ property_docstring(property) | wordwrap(112) | indent(12) }}
     {% endfor %}{% endif %}
 {% endmacro %}
 
@@ -270,6 +279,7 @@ return field_dict
         {{ module_name }}.additional_properties = d
 {% endif %}
         return {{ module_name }}
+    {{ recipient_of(model) | indent(4) }}
 
     {% if model.additional_properties or keeps_any %}
     @property
