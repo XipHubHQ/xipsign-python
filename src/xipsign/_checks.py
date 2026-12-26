@@ -1,8 +1,10 @@
 """
-The checks the generated models read each member of an answer by, in the JSON type the API's
-document gives it, so that an answer of another shape raises rather than reading as the API's. Each
-answers its value as it is, or raises `TypeError` or `ValueError`, which quote nothing. The
-templates in templates/ write the calls, and only the generated client makes them.
+The checks the generated models read an answer's members by, in the JSON type the API's document
+gives each, so that an answer of another shape raises rather than reading as the API's. Each answers
+its value as it is, or raises `TypeError` or `ValueError`, which quote nothing, but for
+`later_kind`, which answers yes or no. A day, a list's value and a constant are read by the
+generator's own lines. The templates in templates/ write the calls, and only the generated client
+makes them.
 """
 
 import datetime
@@ -22,6 +24,14 @@ def mapping(value: object) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError
     return value
+
+
+def later_kind(value: object, known: tuple[str, ...]) -> bool:
+    """Whether `value` is an object of a kind not among `known`: one added to the API later."""
+    if not isinstance(value, Mapping):
+        return False
+    kind = value.get("kind")
+    return isinstance(kind, str) and kind not in known
 
 
 def array(value: object) -> list[Any]:

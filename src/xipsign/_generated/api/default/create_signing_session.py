@@ -127,14 +127,15 @@ def sync_detailed(
     """Create a signing session
 
      Makes a session for a signer whose turn has come, in an envelope that is open, and answers with the
-    embed_url to frame at origin: it opens once, until expires_at. At most 50 sessions are made for a
-    signer in an envelope; past that, 409 conflict. A request sent again within 24 hours with the same
-    Idempotency-Key and body is answered with the first response and its X-Request-Id, embed_url null.
-    At each end it shows, the frame posts
-    {"type":"xipsign.signing.ended","session_id","envelope_id","outcome"} to window.parent, targeted at
-    origin, with outcome one of signed, declined, expired, closed, not_your_turn, code_locked, gone,
-    envelope_id null on gone. Check the message's origin and its source frame, and take the signed
-    webhook as the outcome: the message carries no proof.
+    embed_url to frame at origin: it opens once, until expires_at. A signer who signs in person, whose
+    recipient names a host_email, has no signing session: the host's link opens their page, and the
+    request answers invalid_request. At most 50 sessions are made for a signer in an envelope; past
+    that, 409 conflict. A request sent again within 24 hours with the same Idempotency-Key and body is
+    answered with the first response and its X-Request-Id, embed_url null. At each end it shows, the
+    frame posts {"type":"xipsign.signing.ended","session_id","envelope_id","outcome"} to window.parent,
+    targeted at origin, with outcome one of signed, approved, declined, handed_off, expired, closed,
+    not_your_turn, code_locked, gone, envelope_id null on gone. Check the message's origin and its
+    source frame, and take the signed webhook as the outcome: the message carries no proof.
 
     Args:
         id (str):
@@ -175,14 +176,15 @@ def sync(
     """Create a signing session
 
      Makes a session for a signer whose turn has come, in an envelope that is open, and answers with the
-    embed_url to frame at origin: it opens once, until expires_at. At most 50 sessions are made for a
-    signer in an envelope; past that, 409 conflict. A request sent again within 24 hours with the same
-    Idempotency-Key and body is answered with the first response and its X-Request-Id, embed_url null.
-    At each end it shows, the frame posts
-    {"type":"xipsign.signing.ended","session_id","envelope_id","outcome"} to window.parent, targeted at
-    origin, with outcome one of signed, declined, expired, closed, not_your_turn, code_locked, gone,
-    envelope_id null on gone. Check the message's origin and its source frame, and take the signed
-    webhook as the outcome: the message carries no proof.
+    embed_url to frame at origin: it opens once, until expires_at. A signer who signs in person, whose
+    recipient names a host_email, has no signing session: the host's link opens their page, and the
+    request answers invalid_request. At most 50 sessions are made for a signer in an envelope; past
+    that, 409 conflict. A request sent again within 24 hours with the same Idempotency-Key and body is
+    answered with the first response and its X-Request-Id, embed_url null. At each end it shows, the
+    frame posts {"type":"xipsign.signing.ended","session_id","envelope_id","outcome"} to window.parent,
+    targeted at origin, with outcome one of signed, approved, declined, handed_off, expired, closed,
+    not_your_turn, code_locked, gone, envelope_id null on gone. Check the message's origin and its
+    source frame, and take the signed webhook as the outcome: the message carries no proof.
 
     Args:
         id (str):
@@ -218,14 +220,15 @@ async def asyncio_detailed(
     """Create a signing session
 
      Makes a session for a signer whose turn has come, in an envelope that is open, and answers with the
-    embed_url to frame at origin: it opens once, until expires_at. At most 50 sessions are made for a
-    signer in an envelope; past that, 409 conflict. A request sent again within 24 hours with the same
-    Idempotency-Key and body is answered with the first response and its X-Request-Id, embed_url null.
-    At each end it shows, the frame posts
-    {"type":"xipsign.signing.ended","session_id","envelope_id","outcome"} to window.parent, targeted at
-    origin, with outcome one of signed, declined, expired, closed, not_your_turn, code_locked, gone,
-    envelope_id null on gone. Check the message's origin and its source frame, and take the signed
-    webhook as the outcome: the message carries no proof.
+    embed_url to frame at origin: it opens once, until expires_at. A signer who signs in person, whose
+    recipient names a host_email, has no signing session: the host's link opens their page, and the
+    request answers invalid_request. At most 50 sessions are made for a signer in an envelope; past
+    that, 409 conflict. A request sent again within 24 hours with the same Idempotency-Key and body is
+    answered with the first response and its X-Request-Id, embed_url null. At each end it shows, the
+    frame posts {"type":"xipsign.signing.ended","session_id","envelope_id","outcome"} to window.parent,
+    targeted at origin, with outcome one of signed, approved, declined, handed_off, expired, closed,
+    not_your_turn, code_locked, gone, envelope_id null on gone. Check the message's origin and its
+    source frame, and take the signed webhook as the outcome: the message carries no proof.
 
     Args:
         id (str):
@@ -264,14 +267,15 @@ async def asyncio(
     """Create a signing session
 
      Makes a session for a signer whose turn has come, in an envelope that is open, and answers with the
-    embed_url to frame at origin: it opens once, until expires_at. At most 50 sessions are made for a
-    signer in an envelope; past that, 409 conflict. A request sent again within 24 hours with the same
-    Idempotency-Key and body is answered with the first response and its X-Request-Id, embed_url null.
-    At each end it shows, the frame posts
-    {"type":"xipsign.signing.ended","session_id","envelope_id","outcome"} to window.parent, targeted at
-    origin, with outcome one of signed, declined, expired, closed, not_your_turn, code_locked, gone,
-    envelope_id null on gone. Check the message's origin and its source frame, and take the signed
-    webhook as the outcome: the message carries no proof.
+    embed_url to frame at origin: it opens once, until expires_at. A signer who signs in person, whose
+    recipient names a host_email, has no signing session: the host's link opens their page, and the
+    request answers invalid_request. At most 50 sessions are made for a signer in an envelope; past
+    that, 409 conflict. A request sent again within 24 hours with the same Idempotency-Key and body is
+    answered with the first response and its X-Request-Id, embed_url null. At each end it shows, the
+    frame posts {"type":"xipsign.signing.ended","session_id","envelope_id","outcome"} to window.parent,
+    targeted at origin, with outcome one of signed, approved, declined, handed_off, expired, closed,
+    not_your_turn, code_locked, gone, envelope_id null on gone. Check the message's origin and its
+    source frame, and take the signed webhook as the outcome: the message carries no proof.
 
     Args:
         id (str):

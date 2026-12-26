@@ -125,9 +125,18 @@ def sync_detailed(
     document, which the signer is shown and which is sealed: the envelope's documents give that copy's
     size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers
     invalid_request, whose details give its place as document and a reason: unreadable, signed,
-    too_many_pages. An org's envelopes are limited, and so are those to one recipient's address: past a
-    limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with
-    the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
+    too_many_pages. A field with shown_when shows only while the checkbox it names, by its place in
+    fields from 1, is checked where checked is true, or is not checked where checked is false: the
+    checkbox is another field of the same recipient and has no shown_when of its own. A field that is
+    not showing needs no value and is not in the sealed copy. A value given to a field that the sender's
+    own checkbox keeps from ever showing answers invalid_request. A field of kind attachment asks its
+    signer for one file, a PDF, JPG or PNG of at most 100 pages, in the words of its label where it has
+    one, and an envelope holds at most 5 of them. The pages of each attached file follow the documents'
+    in the sealed copy, before its certificate of completion. An org's envelopes are limited, and so are
+    those to one address, counted for each recipient whose mail reaches it, the recipient's own and the
+    host's of a signer in person: past a limit the answer is rate_limit_exceeded, with Retry-After. A
+    request sent again within 24 hours with the same Idempotency-Key and body is answered with the first
+    response and its X-Request-Id.
 
     Args:
         idempotency_key (str):
@@ -168,9 +177,18 @@ def sync(
     document, which the signer is shown and which is sealed: the envelope's documents give that copy's
     size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers
     invalid_request, whose details give its place as document and a reason: unreadable, signed,
-    too_many_pages. An org's envelopes are limited, and so are those to one recipient's address: past a
-    limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with
-    the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
+    too_many_pages. A field with shown_when shows only while the checkbox it names, by its place in
+    fields from 1, is checked where checked is true, or is not checked where checked is false: the
+    checkbox is another field of the same recipient and has no shown_when of its own. A field that is
+    not showing needs no value and is not in the sealed copy. A value given to a field that the sender's
+    own checkbox keeps from ever showing answers invalid_request. A field of kind attachment asks its
+    signer for one file, a PDF, JPG or PNG of at most 100 pages, in the words of its label where it has
+    one, and an envelope holds at most 5 of them. The pages of each attached file follow the documents'
+    in the sealed copy, before its certificate of completion. An org's envelopes are limited, and so are
+    those to one address, counted for each recipient whose mail reaches it, the recipient's own and the
+    host's of a signer in person: past a limit the answer is rate_limit_exceeded, with Retry-After. A
+    request sent again within 24 hours with the same Idempotency-Key and body is answered with the first
+    response and its X-Request-Id.
 
     Args:
         idempotency_key (str):
@@ -206,9 +224,18 @@ async def asyncio_detailed(
     document, which the signer is shown and which is sealed: the envelope's documents give that copy's
     size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers
     invalid_request, whose details give its place as document and a reason: unreadable, signed,
-    too_many_pages. An org's envelopes are limited, and so are those to one recipient's address: past a
-    limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with
-    the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
+    too_many_pages. A field with shown_when shows only while the checkbox it names, by its place in
+    fields from 1, is checked where checked is true, or is not checked where checked is false: the
+    checkbox is another field of the same recipient and has no shown_when of its own. A field that is
+    not showing needs no value and is not in the sealed copy. A value given to a field that the sender's
+    own checkbox keeps from ever showing answers invalid_request. A field of kind attachment asks its
+    signer for one file, a PDF, JPG or PNG of at most 100 pages, in the words of its label where it has
+    one, and an envelope holds at most 5 of them. The pages of each attached file follow the documents'
+    in the sealed copy, before its certificate of completion. An org's envelopes are limited, and so are
+    those to one address, counted for each recipient whose mail reaches it, the recipient's own and the
+    host's of a signer in person: past a limit the answer is rate_limit_exceeded, with Retry-After. A
+    request sent again within 24 hours with the same Idempotency-Key and body is answered with the first
+    response and its X-Request-Id.
 
     Args:
         idempotency_key (str):
@@ -247,9 +274,18 @@ async def asyncio(
     document, which the signer is shown and which is sealed: the envelope's documents give that copy's
     size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers
     invalid_request, whose details give its place as document and a reason: unreadable, signed,
-    too_many_pages. An org's envelopes are limited, and so are those to one recipient's address: past a
-    limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with
-    the same Idempotency-Key and body is answered with the first response and its X-Request-Id.
+    too_many_pages. A field with shown_when shows only while the checkbox it names, by its place in
+    fields from 1, is checked where checked is true, or is not checked where checked is false: the
+    checkbox is another field of the same recipient and has no shown_when of its own. A field that is
+    not showing needs no value and is not in the sealed copy. A value given to a field that the sender's
+    own checkbox keeps from ever showing answers invalid_request. A field of kind attachment asks its
+    signer for one file, a PDF, JPG or PNG of at most 100 pages, in the words of its label where it has
+    one, and an envelope holds at most 5 of them. The pages of each attached file follow the documents'
+    in the sealed copy, before its certificate of completion. An org's envelopes are limited, and so are
+    those to one address, counted for each recipient whose mail reaches it, the recipient's own and the
+    host's of a signer in person: past a limit the answer is rate_limit_exceeded, with Retry-After. A
+    request sent again within 24 hours with the same Idempotency-Key and body is answered with the first
+    response and its X-Request-Id.
 
     Args:
         idempotency_key (str):

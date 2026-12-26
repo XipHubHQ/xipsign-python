@@ -16,11 +16,13 @@ from typing import Any, cast
 
 import httpx2
 import pytest
+from test_client import DOCUMENT
 
 from xipsign import (
     API_VERSION,
     WEBHOOK_TOLERANCE_SECONDS,
     WebhookVerificationError,
+    models,
     verify_webhook,
 )
 from xipsign.messages import WEBHOOK_UNVERIFIED
@@ -35,6 +37,7 @@ NOW = int(datetime(2026, 12, 11, 23, 30, tzinfo=UTC).timestamp())
 
 EVENT_ID = "01KC4V8N2Q6R9T3W5X7Y0Z1A2B"
 ENVELOPE_ID = "01KC4V8N2Q6R9T3W5X7Y0Z1A2C"
+RECIPIENT_ID = "01KC4V8N2Q6R9T3W5X7Y0Z1A2D"
 
 EVENT: dict[str, Any] = {
     "id": EVENT_ID,
@@ -108,6 +111,7 @@ def test_answers_the_event_of_a_signed_delivery_in_any_form_of_body_and_headers(
     for form in forms:
         event = verify_webhook(secret=SECRET, **form)
 
+        assert isinstance(event, models.WebhookEvent)
         assert event.id == EVENT_ID
         assert event.type_.value == "envelope.completed"
         assert event.api_version.value == API_VERSION
@@ -207,6 +211,7 @@ def test_refuses_a_delivery_it_cannot_verify_saying_why_in_its_one_message() -> 
         "not JSON",
         "[]",
         json.dumps({"id": EVENT_ID}),
+        json.dumps({**EVENT, "type": ["recipient.signed"]}),
         json.dumps(
             {**EVENT, "data": {k: v for k, v in EVENT["data"].items() if k != "sealed_copy"}}
         ),
@@ -233,3 +238,66 @@ def test_a_refusal_never_shows_a_secret_or_a_signature() -> None:
 
     assert SECRET.removeprefix("whsec_") not in shown
     assert headers["webhook-signature"].removeprefix("v1,") not in shown
+
+
+def example_of(name: str) -> dict[str, Any]:
+    """The document's own example of the event `name`."""
+    body = DOCUMENT["webhooks"][name]["post"]["requestBody"]
+    example: dict[str, Any] = body["content"]["application/json"]["example"]
+    return example
+
+
+@pytest.mark.parametrize("name", sorted(DOCUMENT["webhooks"]))
+def test_answers_every_event_of_the_document_as_one_type_with_the_recipient_it_names(
+    name: str,
+) -> None:
+    example = example_of(name)
+    body = json.dumps(example)
+
+    event = verify_webhook(body=body, headers=headers_of(body), secret=SECRET)
+
+    assert type(event) is models.WebhookEvent
+    assert event.type_ in list(models.WebhookEventType)
+    assert event.type_.value == name
+    assert event.recipient_id == example["data"].get("recipient_id")
+    assert event.to_dict()["data"].get("recipient_id") == example["data"].get("recipient_id")
+    assert models.WebhookEvent.from_dict(event.to_dict()) == event
+
+
+def test_names_the_recipient_who_handed_their_turn_on_whose_row_names_who_has_it_now() -> None:
+    body = json.dumps(example_of("recipient.handed_off"))
+
+    event = verify_webhook(body=body, headers=headers_of(body), secret=SECRET)
+
+    [handed_on] = [row for row in event.data.recipients if row.id == event.recipient_id]
+    [now] = [row for row in event.data.recipients if row.id == handed_on.handed_off_to]
+    assert handed_on.status.value == "handed_off"
+    assert handed_on.handed_off_at is not None
+    assert now.status.value == "pending"
+
+
+@pytest.mark.parametrize(
+    "held",
+    [{}, {"recipient_id": None}, {"recipient_id": 5}, {"recipient_id": [RECIPIENT_ID]}],
+    ids=["none", "null", "a number", "a list"],
+)
+def test_reads_an_event_whose_recipient_id_is_no_text_and_names_no_recipient(
+    held: dict[str, object],
+) -> None:
+    body = json.dumps({**EVENT, "type": "recipient.signed", "data": {**EVENT["data"], **held}})
+
+    event = verify_webhook(body=body, headers=headers_of(body), secret=SECRET)
+
+    assert event.type_ == models.WebhookEventType.RECIPIENT_SIGNED
+    assert event.recipient_id is None
+    assert event.data.additional_properties == held
+
+
+def test_names_the_recipient_of_an_event_of_a_type_added_later() -> None:
+    data = {**EVENT["data"], "recipient_id": RECIPIENT_ID}
+    body = json.dumps({**EVENT, "type": "recipient.reminded", "data": data})
+
+    event = verify_webhook(body=body, headers=headers_of(body), secret=SECRET)
+
+    assert (event.type_.name, event.type_.value) == ("UNKNOWN", "recipient.reminded")
+    assert event.recipient_id == RECIPIENT_ID

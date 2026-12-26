@@ -30,6 +30,9 @@ if TYPE_CHECKING:
     from ..models.create_envelope_fields_item_type_5 import (
         CreateEnvelopeFieldsItemType5,
     )
+    from ..models.create_envelope_fields_item_type_6 import (
+        CreateEnvelopeFieldsItemType6,
+    )
     from ..models.create_envelope_recipients_item import CreateEnvelopeRecipientsItem
 
 
@@ -46,7 +49,8 @@ class CreateEnvelope:
         expires_at (datetime.datetime):
         routing (CreateEnvelopeRouting | Unset):  Default: CreateEnvelopeRouting.IN_ORDER.
         fields (list[CreateEnvelopeFieldsItemType0 | CreateEnvelopeFieldsItemType1 | CreateEnvelopeFieldsItemType2 |
-            CreateEnvelopeFieldsItemType3 | CreateEnvelopeFieldsItemType4 | CreateEnvelopeFieldsItemType5] | Unset):
+            CreateEnvelopeFieldsItemType3 | CreateEnvelopeFieldsItemType4 | CreateEnvelopeFieldsItemType5 |
+            CreateEnvelopeFieldsItemType6] | Unset):
     """
 
     title: str
@@ -62,6 +66,7 @@ class CreateEnvelope:
             | CreateEnvelopeFieldsItemType3
             | CreateEnvelopeFieldsItemType4
             | CreateEnvelopeFieldsItemType5
+            | CreateEnvelopeFieldsItemType6
         ]
         | Unset
     ) = UNSET
@@ -82,6 +87,9 @@ class CreateEnvelope:
         )
         from ..models.create_envelope_fields_item_type_4 import (
             CreateEnvelopeFieldsItemType4,
+        )
+        from ..models.create_envelope_fields_item_type_5 import (
+            CreateEnvelopeFieldsItemType5,
         )
 
         title = self.title
@@ -113,6 +121,7 @@ class CreateEnvelope:
                     or isinstance(fields_item_data, CreateEnvelopeFieldsItemType2)
                     or isinstance(fields_item_data, CreateEnvelopeFieldsItemType3)
                     or isinstance(fields_item_data, CreateEnvelopeFieldsItemType4)
+                    or isinstance(fields_item_data, CreateEnvelopeFieldsItemType5)
                 ):
                     fields_item = fields_item_data.to_dict()
                 else:
@@ -158,6 +167,9 @@ class CreateEnvelope:
         from ..models.create_envelope_fields_item_type_5 import (
             CreateEnvelopeFieldsItemType5,
         )
+        from ..models.create_envelope_fields_item_type_6 import (
+            CreateEnvelopeFieldsItemType6,
+        )
         from ..models.create_envelope_recipients_item import (
             CreateEnvelopeRecipientsItem,
         )
@@ -199,6 +211,7 @@ class CreateEnvelope:
                 | CreateEnvelopeFieldsItemType3
                 | CreateEnvelopeFieldsItemType4
                 | CreateEnvelopeFieldsItemType5
+                | CreateEnvelopeFieldsItemType6
             ]
             | Unset
         ) = UNSET
@@ -215,6 +228,7 @@ class CreateEnvelope:
                     | CreateEnvelopeFieldsItemType3
                     | CreateEnvelopeFieldsItemType4
                     | CreateEnvelopeFieldsItemType5
+                    | CreateEnvelopeFieldsItemType6
                 ):
                     try:
                         if not isinstance(data, dict):
@@ -266,11 +280,21 @@ class CreateEnvelope:
                         return fields_item_type_4
                     except (TypeError, ValueError, AttributeError, KeyError):
                         pass
+                    try:
+                        if not isinstance(data, dict):
+                            raise TypeError()
+                        fields_item_type_5 = CreateEnvelopeFieldsItemType5.from_dict(
+                            data
+                        )
+
+                        return fields_item_type_5
+                    except (TypeError, ValueError, AttributeError, KeyError):
+                        pass
                     if not isinstance(data, dict):
                         raise TypeError()
-                    fields_item_type_5 = CreateEnvelopeFieldsItemType5.from_dict(data)
+                    fields_item_type_6 = CreateEnvelopeFieldsItemType6.from_dict(data)
 
-                    return fields_item_type_5
+                    return fields_item_type_6
 
                 fields_item = _parse_fields_item(fields_item_data)
 

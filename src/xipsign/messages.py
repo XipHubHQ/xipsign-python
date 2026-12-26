@@ -8,7 +8,8 @@ from typing import Final
 from .config import API_KEYS_URL
 
 API_KEY_MISSING: Final = (
-    f"XipSign needs your API key: XipSign(api_key=...). Make one at {API_KEYS_URL}."
+    "XipSign needs your API key or access token: XipSign(api_key=...). "
+    f"Make a key at {API_KEYS_URL}."
 )
 """`XipSign()` or `AsyncXipSign()` without a key a request can carry."""
 

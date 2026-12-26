@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import (
+    TYPE_CHECKING,
     Any,
     Literal,
     Self,
@@ -11,6 +12,14 @@ from typing import (
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.create_envelope_fields_item_type_3_shown_when import (
+        CreateEnvelopeFieldsItemType3ShownWhen,
+    )
+
 
 T = TypeVar("T", bound="CreateEnvelopeFieldsItemType3")
 
@@ -27,6 +36,7 @@ class CreateEnvelopeFieldsItemType3:
         y (int):
         width (int):
         height (int):
+        shown_when (CreateEnvelopeFieldsItemType3ShownWhen | Unset):
     """
 
     kind: Literal["name"]
@@ -37,6 +47,7 @@ class CreateEnvelopeFieldsItemType3:
     y: int
     width: int
     height: int
+    shown_when: CreateEnvelopeFieldsItemType3ShownWhen | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -56,6 +67,10 @@ class CreateEnvelopeFieldsItemType3:
 
         height = self.height
 
+        shown_when: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.shown_when, Unset):
+            shown_when = self.shown_when.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -70,11 +85,17 @@ class CreateEnvelopeFieldsItemType3:
                 "height": height,
             }
         )
+        if shown_when is not UNSET:
+            field_dict["shown_when"] = shown_when
 
         return field_dict
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.create_envelope_fields_item_type_3_shown_when import (
+            CreateEnvelopeFieldsItemType3ShownWhen,
+        )
+
         d = dict(src_dict)
         kind = cast(Literal["name"], d.pop("kind"))
         if kind != "name":
@@ -94,6 +115,13 @@ class CreateEnvelopeFieldsItemType3:
 
         height = d.pop("height")
 
+        _shown_when = d.pop("shown_when", UNSET)
+        shown_when: CreateEnvelopeFieldsItemType3ShownWhen | Unset
+        if isinstance(_shown_when, Unset):
+            shown_when = UNSET
+        else:
+            shown_when = CreateEnvelopeFieldsItemType3ShownWhen.from_dict(_shown_when)
+
         create_envelope_fields_item_type_3 = cls(
             kind=kind,
             recipient=recipient,
@@ -103,6 +131,7 @@ class CreateEnvelopeFieldsItemType3:
             y=y,
             width=width,
             height=height,
+            shown_when=shown_when,
         )
 
         create_envelope_fields_item_type_3.additional_properties = d

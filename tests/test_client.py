@@ -11,7 +11,9 @@ import re
 import traceback
 import uuid
 from collections.abc import AsyncIterator, Iterator
+from datetime import datetime
 from pathlib import Path
+from types import NoneType
 from typing import Any, cast
 
 import httpx2
@@ -36,6 +38,10 @@ IDEMPOTENCY_KEY = str(uuid.uuid4())
 KEY_PREFIX = "xipsign_key_test_"
 KEY = KEY_PREFIX + "a1" * 16
 """A key as XipSign writes one, made for the spec."""
+TOKEN = "stand-in-" + "t" * 40
+"""A connected app's access token, stood in for the spec."""
+CONVERSION_SECONDS = 115
+"""The longest the API takes to answer, as where it turns a file into a PDF."""
 
 CLIENTS: list[type[XipSign] | type[AsyncXipSign]] = [XipSign, AsyncXipSign]
 
@@ -151,9 +157,19 @@ def arguments_of(
     return args, kwargs
 
 
+def credential_of(operation: dict[str, Any]) -> str:
+    """The credential an operation takes, by its own `security`: an app's token, or a key."""
+    return TOKEN if operation.get("security") == [{"appToken": []}] else KEY
+
+
 def success_of(operation: dict[str, Any]) -> tuple[int, Any, Any]:
-    """An operation's success: its status, the model it answers and its example."""
+    """
+    An operation's success: its status, the model it answers and its example, or `NoneType` and
+    `None` where it answers no body.
+    """
     status, answer = next((s, a) for s, a in operation["responses"].items() if s.startswith("2"))
+    if "content" not in answer:
+        return int(status), NoneType, None
     content = answer["content"]["application/json"]
     return int(status), model_of(content["schema"]["$ref"]), content["example"]
 
@@ -279,9 +295,10 @@ def test_sends_each_operation_as_the_document_names_it_and_answers_its_model(
     client_class: type[XipSign] | type[AsyncXipSign], operation_id: str
 ) -> None:
     verb, path, operation = OPERATIONS[operation_id]
+    credential = credential_of(operation)
     status, model, example = success_of(operation)
     server = Server(status, example)
-    client = client_class(api_key=KEY, transport=server.transport())
+    client = client_class(api_key=credential, transport=server.transport())
     args, kwargs = arguments_of(OPERATIONS[operation_id])
 
     response = called(client, operation_id, *args, **kwargs)
@@ -290,15 +307,29 @@ def test_sends_each_operation_as_the_document_names_it_and_answers_its_model(
     assert request.method == verb.upper()
     assert request.url.host == httpx2.URL(BASE_URL).host
     assert request.url.path == path.replace("{id}", ENVELOPE_ID)
-    assert request.headers["authorization"] == f"Bearer {KEY}"
+    assert request.headers["authorization"] == f"Bearer {credential}"
     assert request.headers["xip-version"] == API_VERSION
     assert request.headers.get("idempotency-key") == kwargs.get("idempotency_key")
     if "body" in kwargs:
-        assert set(json.loads(request.content)) == set(
-            operation["requestBody"]["content"]["application/json"]["example"]
-        )
+        read_by, written = body_of(operation)
+        sent = json.loads(request.content)
+        assert set(sent) == set(written)
+        assert read_by.from_dict(sent) == kwargs["body"]
     assert response.status_code == status
     assert isinstance(response.parsed, model)
+
+
+def test_sends_a_connected_apps_six_calls_with_its_token() -> None:
+    taking = [name for name, held in OPERATIONS.items() if credential_of(held[2]) == TOKEN]
+
+    assert set(taking) == {
+        "getConnection",
+        "listSigningRequests",
+        "getSigningRequest",
+        "signSigningRequest",
+        "createWebhook",
+        "deleteWebhook",
+    }
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)
@@ -325,6 +356,28 @@ def test_sends_a_lists_state_cursor_and_limit_as_its_query(
     }
     assert isinstance(response.parsed, models.EnvelopePage)
     assert response.parsed.previous_cursor == page["previous_cursor"]
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_sends_either_cursor_and_the_limit_of_the_list_waiting_on_a_person_as_its_query(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, _, page = success_of(OPERATIONS["listSigningRequests"][2])
+    cursor = page["previous_cursor"]
+    server = Server(status, page)
+
+    def listed(**query: Any) -> Any:
+        client = client_class(api_key=TOKEN, transport=server.transport())
+        return called(client, "listSigningRequests", **query)
+
+    listed(starting_after=cursor, limit=5)
+    response = listed(ending_before=cursor)
+
+    after, before = server.requests
+    assert dict(after.url.params) == {"starting_after": cursor, "limit": "5"}
+    assert dict(before.url.params) == {"ending_before": cursor, "limit": "20"}
+    assert isinstance(response.parsed, models.SigningRequestPage)
+    assert response.parsed.previous_cursor == cursor
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)
@@ -624,13 +677,14 @@ def test_shows_no_key_where_a_client_a_response_or_a_failure_is_printed(
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)
+@pytest.mark.parametrize("credential", [KEY, TOKEN], ids=["a key", "an access token"])
 def test_shows_no_key_where_an_answer_that_echoes_it_is_printed(
-    client_class: type[XipSign] | type[AsyncXipSign],
+    client_class: type[XipSign] | type[AsyncXipSign], credential: str
 ) -> None:
     def echo(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(502, content=request.headers["authorization"].encode())
 
-    client = client_class(api_key=KEY, transport=httpx2.MockTransport(echo))
+    client = client_class(api_key=credential, transport=httpx2.MockTransport(echo))
     with pytest.raises(UnreadableAnswerError) as raised:
         called(client, "getEnvelope", ENVELOPE_ID)
     shown = "\n".join(
@@ -638,6 +692,213 @@ def test_shows_no_key_where_an_answer_that_echoes_it_is_printed(
         + traceback.format_exception(raised.value)
     )
 
-    assert KEY.encode() in raised.value.content
-    assert KEY not in shown
-    assert KEY.removeprefix(KEY_PREFIX) not in shown
+    assert credential.encode() in raised.value.content
+    assert credential not in shown
+    assert credential.removeprefix(KEY_PREFIX) not in shown
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_sends_a_connected_apps_access_token_as_it_sends_a_key_and_shows_it_nowhere(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    server = Server(401, UNAUTHORIZED)
+    client = client_class(api_key=TOKEN, transport=server.transport())
+
+    response = called(client, "getConnection")
+
+    [request] = server.requests
+    held = [client, client._client, response, response.parsed]
+    assert request.headers["authorization"] == f"Bearer {TOKEN}"
+    assert TOKEN not in "\n".join(f"{thing!s} {thing!r}" for thing in held)
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_answers_a_removals_refusal_as_the_apis_error(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    client = client_class(api_key=TOKEN, transport=Server(404, NOT_FOUND).transport())
+
+    response = called(client, "deleteWebhook", ENVELOPE_ID)
+
+    assert response.status_code == 404
+    assert isinstance(response.parsed, models.Error)
+    assert response.parsed.error.code == models.ErrorErrorCode.NOT_FOUND
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+@pytest.mark.parametrize(
+    ("status", "content"),
+    [(200, b""), (200, b"{}"), (202, b""), (503, b""), (404, b"<html></html>")],
+)
+def test_takes_a_removal_as_done_only_at_a_204(
+    client_class: type[XipSign] | type[AsyncXipSign], status: int, content: bytes
+) -> None:
+    client = client_class(api_key=TOKEN, transport=Gateway(status, content, {}).transport())
+
+    with pytest.raises(UnreadableAnswerError) as raised:
+        called(client, "deleteWebhook", ENVELOPE_ID)
+
+    assert raised.value.status_code == status
+
+
+def test_waits_by_default_longer_than_the_api_takes_to_answer() -> None:
+    assert REQUEST_TIMEOUT_SECONDS > CONVERSION_SECONDS
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_sends_an_approver_a_signer_in_person_and_a_field_a_checkbox_shows(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, model, answer = success_of(OPERATIONS["createEnvelope"][2])
+    _, example = body_of(OPERATIONS["createEnvelope"][2])
+    recipients = [
+        {
+            "name": "Jordan Reyes",
+            "email": "jordan.reyes@example.com",
+            "role": "signer",
+            "host_email": "casey.tran@example.com",
+        },
+        {"name": "Morgan Lee", "email": "morgan.lee@example.com", "role": "approver"},
+    ]
+    box = {"recipient": 1, "document": 1, "page": 1, "x": 72, "width": 24, "height": 24}
+    fields = [
+        {**box, "kind": "checkbox", "y": 600},
+        {
+            **box,
+            "kind": "attachment",
+            "y": 640,
+            "label": "Proof of address",
+            "shown_when": {"field": 1, "checked": True},
+        },
+    ]
+    server = Server(status, answer)
+    client = client_class(api_key=KEY, transport=server.transport())
+    written = {**example, "recipients": recipients, "fields": fields}
+    args, kwargs = arguments_of(OPERATIONS["createEnvelope"], written)
+
+    response = called(client, "createEnvelope", *args, **kwargs)
+
+    [request] = server.requests
+    sent = json.loads(request.content)
+    assert sent["recipients"] == recipients
+    assert sent["fields"] == fields
+    assert isinstance(response.parsed, model)
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_sends_the_host_of_a_signer_in_person_from_a_template(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, model, answer = success_of(OPERATIONS["createEnvelopeFromTemplate"][2])
+    _, example = body_of(OPERATIONS["createEnvelopeFromTemplate"][2])
+    recipients = [
+        {
+            "name": "Jordan Reyes",
+            "email": "jordan.reyes@example.com",
+            "host_email": "casey.tran@example.com",
+        }
+    ]
+    server = Server(status, answer)
+    client = client_class(api_key=KEY, transport=server.transport())
+    written = {**example, "recipients": recipients}
+    args, kwargs = arguments_of(OPERATIONS["createEnvelopeFromTemplate"], written)
+
+    response = called(client, "createEnvelopeFromTemplate", *args, **kwargs)
+
+    [request] = server.requests
+    assert json.loads(request.content)["recipients"] == recipients
+    assert isinstance(response.parsed, model)
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_sends_what_a_person_typed_and_ticked_as_they_sign(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, model, answer = success_of(OPERATIONS["signSigningRequest"][2])
+    text, ticked, unticked = (f"01JF8Q4ZK3M7T2V9W5X1YH0RA{end}" for end in "QRS")
+    written = {
+        "fields": [
+            {"field": text, "text": "14 Larkmoor Lane"},
+            {"field": ticked, "checked": True},
+            {"field": unticked, "checked": False},
+        ],
+        "time_zone": "America/New_York",
+    }
+    typed = models.SignSigningRequest(
+        fields=[
+            models.SignSigningRequestFieldsItemType0(field=text, text="14 Larkmoor Lane"),
+            models.SignSigningRequestFieldsItemType1(field=ticked, checked=True),
+            models.SignSigningRequestFieldsItemType1(field=unticked, checked=False),
+        ],
+        time_zone="America/New_York",
+    )
+    args, kwargs = arguments_of(OPERATIONS["signSigningRequest"], written)
+    server = Server(status, answer)
+
+    for body in (kwargs["body"], typed):
+        client = client_class(api_key=TOKEN, transport=server.transport())
+        response = called(client, "signSigningRequest", *args, **{**kwargs, "body": body})
+        assert isinstance(response.parsed, model)
+
+    assert [json.loads(request.content) for request in server.requests] == [written, written]
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_reads_a_field_a_checkbox_shows_and_the_file_attached_at_one(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    status, _, waiting = success_of(OPERATIONS["getSigningRequest"][2])
+    [field] = waiting["fields"]
+    asked = {
+        **field,
+        "kind": "attachment",
+        "label": "Proof of address",
+        "shown_when": {"field_id": "01JF8Q4ZK3M7T2V9W5X1YH0RAQ", "checked": True},
+        "attached": {"sha256": "c" * 64, "name": "Utility bill.pdf", "pages": 2},
+        "max_bytes": 10485760,
+    }
+    transport = Server(status, {**waiting, "fields": [asked]}).transport()
+    client = client_class(api_key=TOKEN, transport=transport)
+
+    response = called(client, "getSigningRequest", ENVELOPE_ID)
+
+    [read] = response.parsed.fields
+    assert (read.kind.value, read.label) == ("attachment", "Proof of address")
+    assert read.max_bytes == 10485760
+    assert read.shown_when.field_id == "01JF8Q4ZK3M7T2V9W5X1YH0RAQ"
+    assert read.shown_when.checked is True
+    assert (read.attached.name, read.attached.pages) == ("Utility bill.pdf", 2)
+    assert read.attached.sha256 == "c" * 64
+    assert read.to_dict() == asked
+
+
+@pytest.mark.parametrize("client_class", CLIENTS)
+def test_reads_an_approver_a_signer_in_person_and_a_turn_handed_on(
+    client_class: type[XipSign] | type[AsyncXipSign],
+) -> None:
+    recipient = ENVELOPE["recipients"][0]
+    at = "2026-12-10T21:12:04.000Z"
+    answer = {
+        **ENVELOPE,
+        "recipients": [
+            {**recipient, "role": "approver", "status": "approved", "approved_at": at},
+            {**recipient, "host_email": "casey.tran@example.com"},
+            {
+                **recipient,
+                "status": "handed_off",
+                "handed_off_at": at,
+                "handed_off_to": "01JF8Q4ZK3M7T2V9W5X1YH0RAK",
+            },
+        ],
+    }
+    client = client_class(api_key=KEY, transport=Server(200, answer).transport())
+
+    response = called(client, "getEnvelope", ENVELOPE_ID)
+
+    approver, in_person, handed_on = response.parsed.recipients
+    assert (approver.role.value, approver.status.value) == ("approver", "approved")
+    assert approver.approved_at == datetime.fromisoformat(at)
+    assert in_person.host_email == "casey.tran@example.com"
+    assert handed_on.status.value == "handed_off"
+    assert handed_on.handed_off_at == datetime.fromisoformat(at)
+    assert handed_on.handed_off_to == "01JF8Q4ZK3M7T2V9W5X1YH0RAK"

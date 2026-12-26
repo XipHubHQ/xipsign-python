@@ -7,6 +7,9 @@ class WebhookEventType(StrEnum):
     ENVELOPE_DECLINED = "envelope.declined"
     ENVELOPE_EXPIRED = "envelope.expired"
     ENVELOPE_VOIDED = "envelope.voided"
+    RECIPIENT_APPROVED = "recipient.approved"
+    RECIPIENT_HANDED_OFF = "recipient.handed_off"
+    RECIPIENT_SIGNED = "recipient.signed"
 
     def __str__(self) -> str:
         return str(self.value)

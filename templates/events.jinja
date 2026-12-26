@@ -1,0 +1,21 @@
+{#-
+The SDK's own (XIPSIGN-525), not a copy of the generator's. recipient_of gives WebhookEvent, the
+model every webhook's event is read by, its recipient_id, and any other model nothing. It is read
+from what the event's data came with beside the members the model names, as scripts/sdk_document.py
+leaves it, so an event reads whatever its recipient_id is.
+-#}
+{% macro recipient_of(model) %}
+{% if model.class_info.name == "WebhookEvent" %}
+
+@property
+def recipient_id(self) -> str | None:
+    """
+    The id of the recipient whose turn the event tells of, one of its envelope's
+    recipients, or None where it tells of none, as an envelope's event does. At
+    `recipient.handed_off` it is the one who handed their turn on, whose
+    `handed_off_to` names who has it now.
+    """
+    recipient = self.data.additional_properties.get("recipient_id")
+    return recipient if isinstance(recipient, str) else None
+{% endif %}
+{% endmacro %}

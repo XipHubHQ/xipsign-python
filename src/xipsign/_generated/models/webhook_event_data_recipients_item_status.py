@@ -4,7 +4,9 @@ from typing import Self
 
 class WebhookEventDataRecipientsItemStatus(StrEnum):
     ADOPTED = "adopted"
+    APPROVED = "approved"
     DECLINED = "declined"
+    HANDED_OFF = "handed_off"
     OPENED = "opened"
     PENDING = "pending"
     SIGNED = "signed"

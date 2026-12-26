@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import (
+    TYPE_CHECKING,
     Any,
     Literal,
     Self,
@@ -13,6 +14,12 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.create_envelope_fields_item_type_5_shown_when import (
+        CreateEnvelopeFieldsItemType5ShownWhen,
+    )
+
 
 T = TypeVar("T", bound="CreateEnvelopeFieldsItemType5")
 
@@ -29,6 +36,7 @@ class CreateEnvelopeFieldsItemType5:
         y (int):
         width (int):
         height (int):
+        shown_when (CreateEnvelopeFieldsItemType5ShownWhen | Unset):
         value (bool | Unset):
     """
 
@@ -40,6 +48,7 @@ class CreateEnvelopeFieldsItemType5:
     y: int
     width: int
     height: int
+    shown_when: CreateEnvelopeFieldsItemType5ShownWhen | Unset = UNSET
     value: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -60,6 +69,10 @@ class CreateEnvelopeFieldsItemType5:
 
         height = self.height
 
+        shown_when: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.shown_when, Unset):
+            shown_when = self.shown_when.to_dict()
+
         value = self.value
 
         field_dict: dict[str, Any] = {}
@@ -76,6 +89,8 @@ class CreateEnvelopeFieldsItemType5:
                 "height": height,
             }
         )
+        if shown_when is not UNSET:
+            field_dict["shown_when"] = shown_when
         if value is not UNSET:
             field_dict["value"] = value
 
@@ -83,6 +98,10 @@ class CreateEnvelopeFieldsItemType5:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.create_envelope_fields_item_type_5_shown_when import (
+            CreateEnvelopeFieldsItemType5ShownWhen,
+        )
+
         d = dict(src_dict)
         kind = cast(Literal["checkbox"], d.pop("kind"))
         if kind != "checkbox":
@@ -102,6 +121,13 @@ class CreateEnvelopeFieldsItemType5:
 
         height = d.pop("height")
 
+        _shown_when = d.pop("shown_when", UNSET)
+        shown_when: CreateEnvelopeFieldsItemType5ShownWhen | Unset
+        if isinstance(_shown_when, Unset):
+            shown_when = UNSET
+        else:
+            shown_when = CreateEnvelopeFieldsItemType5ShownWhen.from_dict(_shown_when)
+
         value = d.pop("value", UNSET)
 
         create_envelope_fields_item_type_5 = cls(
@@ -113,6 +139,7 @@ class CreateEnvelopeFieldsItemType5:
             y=y,
             width=width,
             height=height,
+            shown_when=shown_when,
             value=value,
         )
 

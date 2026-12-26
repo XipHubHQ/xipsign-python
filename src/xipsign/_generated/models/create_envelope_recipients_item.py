@@ -21,6 +21,7 @@ class CreateEnvelopeRecipientsItem:
         name (str):
         email (str):
         role (CreateEnvelopeRecipientsItemRole | Unset):  Default: CreateEnvelopeRecipientsItemRole.SIGNER.
+        host_email (str | Unset):
     """
 
     name: str
@@ -28,6 +29,7 @@ class CreateEnvelopeRecipientsItem:
     role: CreateEnvelopeRecipientsItemRole | Unset = (
         CreateEnvelopeRecipientsItemRole.SIGNER
     )
+    host_email: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -39,6 +41,8 @@ class CreateEnvelopeRecipientsItem:
         if not isinstance(self.role, Unset):
             role = self.role.value
 
+        host_email = self.host_email
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -49,6 +53,8 @@ class CreateEnvelopeRecipientsItem:
         )
         if role is not UNSET:
             field_dict["role"] = role
+        if host_email is not UNSET:
+            field_dict["host_email"] = host_email
 
         return field_dict
 
@@ -66,10 +72,13 @@ class CreateEnvelopeRecipientsItem:
         else:
             role = CreateEnvelopeRecipientsItemRole(_role)
 
+        host_email = d.pop("host_email", UNSET)
+
         create_envelope_recipients_item = cls(
             name=name,
             email=email,
             role=role,
+            host_email=host_email,
         )
 
         create_envelope_recipients_item.additional_properties = d

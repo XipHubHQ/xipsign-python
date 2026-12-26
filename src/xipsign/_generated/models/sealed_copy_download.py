@@ -5,8 +5,10 @@ from collections.abc import Mapping
 from typing import Any, Self, TypeVar
 
 from attrs import define as _attrs_define
+from attrs import field as _attrs_field
 
 from ... import _checks
+from ..._printing import unprinted
 
 T = TypeVar("T", bound="SealedCopyDownload")
 
@@ -25,7 +27,7 @@ class SealedCopyDownload:
     size_bytes: int
     sha256: str
     sealed_at: datetime.datetime
-    url: str
+    url: str = _attrs_field(repr=unprinted)
     expires_at: datetime.datetime
 
     def to_dict(self) -> dict[str, Any]:

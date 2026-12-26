@@ -83,3 +83,14 @@ class WebhookEvent:
         )
 
         return webhook_event
+
+    @property
+    def recipient_id(self) -> str | None:
+        """
+        The id of the recipient whose turn the event tells of, one of its envelope's
+        recipients, or None where it tells of none, as an envelope's event does. At
+        `recipient.handed_off` it is the one who handed their turn on, whose
+        `handed_off_to` names who has it now.
+        """
+        recipient = self.data.additional_properties.get("recipient_id")
+        return recipient if isinstance(recipient, str) else None

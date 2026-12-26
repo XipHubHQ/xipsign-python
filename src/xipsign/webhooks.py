@@ -70,7 +70,8 @@ def verify_webhook(
     """
     The event a webhook carries, once its signature is XipSign's under your secret and its
     `webhook-timestamp` is no further from now than the tolerance. Otherwise it raises a
-    `WebhookVerificationError`. Take each event once: XipSign sends one that isn't taken again,
+    `WebhookVerificationError`. An event of a recipient's turn, as `recipient.signed` is, names the
+    recipient in its `recipient_id`. Take each event once: XipSign sends one that isn't taken again,
     with the same `webhook-id`.
 
     `body` is the request's body as it came: a body parsed as JSON and written again isn't the one
