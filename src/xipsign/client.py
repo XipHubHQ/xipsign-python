@@ -64,7 +64,7 @@ from ._generated.types import UNSET, Response, Unset
 from .config import REQUEST_TIMEOUT_SECONDS
 from .messages import ANSWER_UNREADABLE, API_KEY_MISSING, BASE_URL_NOT_HTTPS
 
-_HEADER_TEXT = re.compile(r"[\x20-\x7e]+")
+_HEADER_TEXT = re.compile(r"[\x21-\x7e]+")
 
 _LOOPBACK_IPV6 = ipaddress.IPv6Address("::1")
 
@@ -104,12 +104,8 @@ class _RedactedClient(AuthenticatedClient):
 
 
 def _sendable(api_key: object) -> TypeGuard[str]:
-    """Whether `api_key` is a key a request can carry: text, and text a header can hold."""
-    return (
-        isinstance(api_key, str)
-        and api_key.strip() != ""
-        and _HEADER_TEXT.fullmatch(api_key) is not None
-    )
+    """Whether `api_key` is a key a request can carry: visible ASCII text, with no space in it."""
+    return isinstance(api_key, str) and _HEADER_TEXT.fullmatch(api_key) is not None
 
 
 def _on_this_machine(host: str) -> bool:
