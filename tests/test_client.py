@@ -644,7 +644,7 @@ def test_waits_as_long_as_the_config_says_where_it_is_told_nothing(
 @pytest.mark.parametrize("client_class", CLIENTS)
 @pytest.mark.parametrize(
     "api_key",
-    ["", "   ", "key\nvalue", "key\x00", "kéy", None, 5, b"key"],
+    ["", "   ", " key", "ke y", "key ", "key\nvalue", "key\x00", "kéy", None, 5, b"key"],
 )
 def test_needs_a_key_a_request_can_carry_and_never_quotes_the_one_it_is_given(
     client_class: type[XipSign] | type[AsyncXipSign], api_key: object
@@ -653,6 +653,8 @@ def test_needs_a_key_a_request_can_carry_and_never_quotes_the_one_it_is_given(
         client_class(api_key=cast(Any, api_key))
 
     assert str(raised.value) == API_KEY_MISSING
+    assert raised.value.__cause__ is None
+    assert raised.value.__context__ is None
 
 
 @pytest.mark.parametrize("client_class", CLIENTS)
